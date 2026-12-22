@@ -26,12 +26,12 @@ extern crate alloc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto;
-use libnode::abi::Signals;
-use libnode::device::Device;
-use libnode::wait::wait_any;
-use libnode::{println, Channel, Env, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto;
+use libwrit::abi::Signals;
+use libwrit::device::Device;
+use libwrit::wait::wait_any;
+use libwrit::{println, Channel, Env, Error, Message};
 use net::stack::{Connecting, Kind, Recv, Received, Sent, Stack};
 use net::{ready, socket_kind, socket_state, status};
 
@@ -47,7 +47,7 @@ const MAX_REQUEST: usize = 32 * 1024 + 64;
 /// Most requests parked at once, across all clients.
 const MAX_PENDING: usize = 32;
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -90,7 +90,7 @@ fn run(mut env: Env) -> i32 {
         println!("net: no bootstrap channel; exiting");
         return 1;
     };
-    let stack = Stack::new(driver, mac, libnode::clock_ns());
+    let stack = Stack::new(driver, mac, libwrit::clock_ns());
     serve(stack, bootstrap)
 }
 
@@ -125,7 +125,7 @@ fn serve(mut stack: Stack, bootstrap: Channel) -> i32 {
     let mut previous_link = stack.link_up();
 
     loop {
-        let now = libnode::clock_ns();
+        let now = libwrit::clock_ns();
         stack.poll(now);
         let link = stack.link_up();
         if link != previous_link {
@@ -205,7 +205,7 @@ fn serve(mut stack: Stack, bootstrap: Channel) -> i32 {
                 // and anything else is a deadline. A caller that must not
                 // block a program (a non-blocking connect or receive) uses
                 // zero and gets its answer on the next turn of the loop.
-                let now = libnode::clock_ns();
+                let now = libwrit::clock_ns();
                 let deadline = match timeout_ms {
                     u32::MAX => 0,
                     0 => now,

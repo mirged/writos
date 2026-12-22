@@ -8,7 +8,7 @@
 //! kernel has no business knowing what a leap second is.
 //!
 //! The counter is the TSC, calibrated against the PIT at boot. On every CPU
-//! NodeOS targets the TSC is invariant (constant rate, unaffected by power
+//! WritOS targets the TSC is invariant (constant rate, unaffected by power
 //! states); when CPUID says otherwise the timer-tick counter is used instead,
 //! at millisecond resolution.
 
@@ -288,7 +288,7 @@ struct Sleeper {
 /// Everyone waiting on the clock.
 ///
 /// A vector scanned once per tick rather than a heap or a timer wheel. At a
-/// thousand ticks a second and a handful of sleepers -- which is what a NodeOS
+/// thousand ticks a second and a handful of sleepers -- which is what a WritOS
 /// boot has, one per service that polls -- the scan is a few comparisons, and
 /// the alternative is a data structure whose correctness under an interrupt
 /// would need arguing.

@@ -1,4 +1,4 @@
-//! # The NodeOS application binary interface
+//! # The WritOS application binary interface
 //!
 //! This crate is the complete contract between the kernel and userspace. It is
 //! `#![no_std]` and dependency-free so that the kernel, the userspace runtime

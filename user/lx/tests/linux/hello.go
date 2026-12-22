@@ -2,7 +2,7 @@
 // CGO_ENABLED=0 (scripts/build-linux-tests.sh). Go makes its own system
 // calls -- no libc at all -- runs goroutines on several threads, and keeps
 // its thread pointer somewhere other than %fs:0, which makes it the harder
-// test of NodeOS's raw-syscall path.
+// test of WritOS's raw-syscall path.
 package main
 
 import (

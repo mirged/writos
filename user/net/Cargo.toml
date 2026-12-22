@@ -1,11 +1,11 @@
 [package]
 name = "net"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]
-libnode = { workspace = true }
-nodeos-abi = { workspace = true }
+libwrit = { workspace = true }
+writos-abi = { workspace = true }
 # The TCP/IP stack. `default-features = false` drops `std`, the raw-socket and
 # TAP backends, IPv6, and the logging shim; what is left is the IPv4/TCP/UDP
 # core, Ethernet framing, DHCP and ARP, none of which need an operating system.

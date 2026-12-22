@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS and draw with OpenGL: `eglgl`, built on the host against
+# Boot WritOS and draw with OpenGL: `eglgl`, built on the host against
 # glvnd and Mesa, opens an EGL window on liblx's Wayland compositor and
 # renders with llvmpipe from the Linux root at /system/linux (docs/HOI4.md,
 # M5). The frames are checked by the client's own read-back and by a

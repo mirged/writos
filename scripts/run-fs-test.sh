@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS, type `fstest` at the shell, and check both halves of the answer:
+# Boot WritOS, type `fstest` at the shell, and check both halves of the answer:
 # what the shell reported, and what the host can read back off the same disk.
 #
 # The second half is the point. A filesystem that agrees with itself proves
@@ -17,7 +17,7 @@ source "${ROOT}/scripts/lib/guest.sh"
 require_files "${ISO}" "${DISK}"
 
 # A file left behind by an earlier run would make the "the host can read it"
-# check pass without NodeOS having written anything at all.
+# check pass without WritOS having written anything at all.
 "${ROOT}/scripts/disk" rm "${DISK}" /tmp/fstest.txt
 
 boot_guest
@@ -30,7 +30,7 @@ sleep 6
 # Lower case throughout: QEMU's `sendkey` names keys, not characters, and
 # there is no key called "H". FAT upper-cases what it stores anyway, which
 # is why the host looks for HOSTCHK.TXT below.
-type_line "write /tmp/hostchk.txt hello from nodeos"
+type_line "write /tmp/hostchk.txt hello from writos"
 sleep 3
 type_line "run /system/boot/init.nxf"
 sleep 3
@@ -72,8 +72,8 @@ sleep 0.5
 # --- The other half: read the same disk with somebody else's tools -----------
 CONTENTS="$("${ROOT}/scripts/disk" cat "${DISK}" /tmp/fstest.txt 2>/dev/null || true)"
 case "${CONTENTS}" in
-    *"nodeos wrote this"*"and this"*)
-        echo "run-fs-test: the host reads back what NodeOS wrote" ;;
+    *"writos wrote this"*"and this"*)
+        echo "run-fs-test: the host reads back what WritOS wrote" ;;
     "")
         echo "run-fs-test: FAIL -- /SHTEST.TXT is not on the disk the host can see" >&2
         exit 1 ;;
@@ -85,13 +85,13 @@ esac
 
 HOSTCHK="$("${ROOT}/scripts/disk" cat "${DISK}" /tmp/hostchk.txt 2>/dev/null || true)"
 case "${HOSTCHK}" in
-    *"hello from nodeos"*) echo "run-fs-test: a file typed at the shell is readable on the host" ;;
+    *"hello from writos"*) echo "run-fs-test: a file typed at the shell is readable on the host" ;;
     *) echo "run-fs-test: FAIL -- /tmp/hostchk.txt missing or wrong: '${HOSTCHK}'" >&2; exit 1 ;;
 esac
 
 # And the file the *host* put there before the boot is still intact, which is
-# what says NodeOS's writes did not corrupt the allocation table.
-if "${ROOT}/scripts/disk" ls "${DISK}" /system/docs 2>/dev/null | grep -q "nodeos.md"; then
+# what says WritOS's writes did not corrupt the allocation table.
+if "${ROOT}/scripts/disk" ls "${DISK}" /system/docs 2>/dev/null | grep -q "writos.md"; then
     echo "run-fs-test: the host's own files survived"
 else
     echo "run-fs-test: FAIL -- README.TXT vanished; the FAT is damaged" >&2

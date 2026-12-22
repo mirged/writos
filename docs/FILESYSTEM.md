@@ -1,6 +1,6 @@
-# NodeFS
+# WritFS
 
-NodeOS's disk is NodeFS: a copy-on-write filesystem with checksums on every
+WritOS's disk is WritFS: a copy-on-write filesystem with checksums on every
 block, built for one property above the others. **A crash at any moment
 leaves the disk holding one complete, consistent filesystem.** That is
 either the state before the last commit or the state after it, never a
@@ -8,15 +8,15 @@ mixture, and there is nothing to repair or replay at boot.
 
 | Piece | Where |
 | --- | --- |
-| Format, tree, allocation, files and directories (`no_std`) | `nodefs/` |
-| The fs service: NodeFS, or FAT for disks from elsewhere | `user/fs/src/volume.rs`, `main.rs` |
-| Host tool: `mkfs`, `put`, `get`, `cat`, `ls`, `mkdir`, `rm`, `fsck` | `tools/nodefs/` |
+| Format, tree, allocation, files and directories (`no_std`) | `writfs/` |
+| The fs service: WritFS, or FAT for disks from elsewhere | `user/fs/src/volume.rs`, `main.rs` |
+| Host tool: `mkfs`, `put`, `get`, `cat`, `ls`, `mkdir`, `rm`, `fsck` | `tools/writfs/` |
 | One front end over either format, for the build and tests | `scripts/disk` |
-| Host tests, crash consistency included | `make test-nodefs` |
+| Host tests, crash consistency included | `make test-writfs` |
 
-`make disk` builds a NodeFS image. `make disk DISK_FORMAT=fat` builds the old
+`make disk` builds a WritFS image. `make disk DISK_FORMAT=fat` builds the old
 FAT image, which still mounts: the fs service looks at the first two blocks
-and mounts NodeFS if either holds a superblock, and FAT otherwise.
+and mounts WritFS if either holds a superblock, and FAT otherwise.
 
 ## On disk
 
@@ -72,7 +72,7 @@ disconnects, on `fsync`/`FS_SYNC`, and whenever 2 MiB of file data is
 waiting. So a crash loses at most the last 50 ms of writes, and never
 corrupts.
 
-`make test-nodefs` checks this directly. It makes a change (an overwrite,
+`make test-writfs` checks this directly. It makes a change (an overwrite,
 a delete, a create and a directory rename), records every device write of
 the commit, then rebuilds the disk as it would be after a crash at *each*
 write, with that write torn halfway. Every one of those disks must mount,
@@ -119,7 +119,7 @@ snapshot NAME            take one
 snapshot -d NAME         forget one
 rollback NAME            make it the live disk again; later changes are lost
 
-tools/target/release/nodefs snapshot|snapshot-rm|rollback IMAGE [NAME]   (host)
+tools/target/release/writfs snapshot|snapshot-rm|rollback IMAGE [NAME]   (host)
 ```
 
 The fs protocol carries this as `FS_SNAPSHOT`. Any client may use it: any
@@ -131,7 +131,7 @@ files and rolls back at the shell, then checks the disk from the host.
 ## Names
 
 Names are up to 255 bytes, any byte but `/` and NUL, stored as given and
-compared **ignoring ASCII case**. That matches FAT, which NodeOS ran on
+compared **ignoring ASCII case**. That matches FAT, which WritOS ran on
 until now, and everything already on the disk and in the tests relies on it
 (`/HOME/EXAMPLES/HELLO.C` and `/home/examples/hello.c` are the same file). The hash a name
 is filed under is taken over the case-folded name, so a lookup reads one
@@ -147,7 +147,7 @@ to copying when the volume is FAT.
   correctness.
 * **Wall-clock times.** Files the host tool writes carry real times. The
   kernel has a wall clock now (`clock_realtime`, docs/MUSL.md, K8), but the
-  filesystem service does not stamp it yet, so files written inside NodeOS
+  filesystem service does not stamp it yet, so files written inside WritOS
   record 0 ("unknown").
 * **Hard links, symlinks and permissions.** There are none, by design:
   authority is the handles a process holds.

@@ -1,6 +1,6 @@
 # Networking
 
-NodeOS reaches the internet. `curl`, built from upstream source against musl and
+WritOS reaches the internet. `curl`, built from upstream source against musl and
 liblx, fetches over TCP by name:
 
 ```text
@@ -55,7 +55,7 @@ a channel join, a message out and the server's lines back.
 
 Nothing in that stack is in the kernel. The kernel contributes a device
 capability, a DMA VMO and the channel ABI it already had. That is the whole
-reason networking fits NodeOS as it is: **the authority to use the network is a
+reason networking fits WritOS as it is: **the authority to use the network is a
 channel**, so "what can this process reach?" is still answered by reading its
 bootstrap message. A program the shell launched with no network channel finds
 `socket()` returning `EAFNOSUPPORT`; there is no ambient network to escape to.
@@ -202,7 +202,7 @@ only -- uses `gethostbyname_r`.
 `scripts/lx-cc` as the cross compiler:
 
 ```sh
-CC=$root/scripts/lx-cc ./configure --host=x86_64-nodeos-linux-gnu \
+CC=$root/scripts/lx-cc ./configure --host=x86_64-writos-linux-gnu \
     --disable-shared --enable-static --without-ssl --disable-ipv6 \
     --disable-threaded-resolver --disable-ftp --disable-file ...
 ```

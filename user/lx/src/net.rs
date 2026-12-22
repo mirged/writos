@@ -1,6 +1,6 @@
 //! Sockets: the Linux socket calls, answered by the network service.
 //!
-//! There is no socket code here beyond the translation. A NodeOS process that
+//! There is no socket code here beyond the translation. A WritOS process that
 //! wants the network holds one channel to the `net` service; this module turns
 //! `socket`, `connect`, `send`, `recv`, `poll`, `shutdown` and the rest into
 //! requests on it, so that musl's `getaddrinfo` and a program like `curl` see
@@ -18,7 +18,7 @@
 
 use alloc::string::String;
 
-use libnode::sync::SpinLock;
+use libwrit::sync::SpinLock;
 
 use crate::errno::*;
 
@@ -90,16 +90,16 @@ pub fn config() -> Option<Config> {
     if !available() {
         return None;
     }
-    let deadline = libnode::clock_ns().saturating_add(10_000_000_000);
+    let deadline = libwrit::clock_ns().saturating_add(10_000_000_000);
     loop {
         if let Some(config) = query() {
             *CACHED.lock() = Some(config);
             return Some(config);
         }
-        if libnode::clock_ns() >= deadline {
+        if libwrit::clock_ns() >= deadline {
             return None;
         }
-        crate::sleep_until(libnode::clock_ns().saturating_add(2_000_000));
+        crate::sleep_until(libwrit::clock_ns().saturating_add(2_000_000));
     }
 }
 
@@ -135,7 +135,7 @@ pub fn synthetic_file(path: &str) -> Option<String> {
         "/etc/hosts" => {
             let config = config()?;
             Some(alloc::format!(
-                "127.0.0.1 localhost\n{}.{}.{}.{} nodeos\n",
+                "127.0.0.1 localhost\n{}.{}.{}.{} writos\n",
                 config.address[0],
                 config.address[1],
                 config.address[2],
@@ -687,7 +687,7 @@ pub fn poll(entries: &[(u32, u8)], timeout_ms: u32, bits: &mut [u8]) -> i64 {
     if entries.is_empty() || !available() {
         if timeout_ms != 0 && timeout_ms != WAIT_FOREVER {
             crate::sleep_until(
-                libnode::clock_ns().saturating_add(timeout_ms as u64 * 1_000_000),
+                libwrit::clock_ns().saturating_add(timeout_ms as u64 * 1_000_000),
             );
         }
         return 0;

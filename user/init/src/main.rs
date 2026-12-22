@@ -1,4 +1,4 @@
-//! `init` -- the first NodeOS userspace process.
+//! `init` -- the first WritOS userspace process.
 //!
 //! It starts with one capability: a bootstrap channel. Everything it can do
 //! came out of the first message on that channel, and everything it delegates,
@@ -9,17 +9,17 @@
 
 extern crate alloc;
 
-use libnode::abi::types::{MapFlags, MapWindow};
-use libnode::abi::CapClass;
-use libnode::mem::Vmo;
-use libnode::{println, Env};
+use libwrit::abi::types::{MapFlags, MapWindow};
+use libwrit::abi::CapClass;
+use libwrit::mem::Vmo;
+use libwrit::{println, Env};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         println!("");
         println!("init: userspace is alive");
         println!("init: image based at {:#x}, heap {} KiB",
-                 env.image_base(), libnode::alloc_impl::heap_size() / 1024);
+                 env.image_base(), libwrit::alloc_impl::heap_size() / 1024);
 
         report_capabilities(&env);
         exercise_memory();
@@ -104,10 +104,10 @@ fn exercise_memory() {
 }
 
 fn exercise_clock() {
-    let start = libnode::clock_ns();
+    let start = libwrit::clock_ns();
     for _ in 0..1000 {
-        libnode::yield_now();
+        libwrit::yield_now();
     }
-    let elapsed = libnode::clock_ns() - start;
+    let elapsed = libwrit::clock_ns() - start;
     println!("init: 1000 yields took {} us", elapsed / 1000);
 }

@@ -27,14 +27,14 @@ mod hv;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::types::{vcpu_exit, MapFlags, MapWindow, VcpuRun, VCPU_INJECT_VALID};
-use libnode::abi::proto;
-use libnode::{println, Channel, Env, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::types::{vcpu_exit, MapFlags, MapWindow, VcpuRun, VCPU_INJECT_VALID};
+use libwrit::abi::proto;
+use libwrit::{println, Channel, Env, Error, Message};
 
 use devices::{Cmos, Pic, Pit, Serial, SERIAL_IRQ};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -170,8 +170,8 @@ fn fs_call(files: &Channel, request: Message, capacity: usize) -> Result<Message
 /// A whole file, in a memory object of its own: kernels and initramfs
 /// images are larger than the heap likes to hand out in one piece.
 struct FileBuffer {
-    _vmo: libnode::mem::Vmo,
-    mapping: libnode::mem::Mapping,
+    _vmo: libwrit::mem::Vmo,
+    mapping: libwrit::mem::Mapping,
     len: usize,
 }
 
@@ -189,7 +189,7 @@ fn read_file(files: &Channel, path: &str) -> Result<FileBuffer, String> {
     let reply = fs_call(files, Message::new(proto::FS_OPEN).with_payload(path.as_bytes()), 256).map_err(fail)?;
     let node = proto::decode::<proto::FsOpenReply>(&reply.payload).ok_or("bad FS_OPEN reply")?;
     let size = node.size.max(1).next_multiple_of(4096);
-    let vmo = libnode::mem::Vmo::create(size, false).map_err(fail)?;
+    let vmo = libwrit::mem::Vmo::create(size, false).map_err(fail)?;
     let mut mapping = vmo.map(0, size, MapFlags::READ.or(MapFlags::WRITE), MapWindow::MappedFile).map_err(fail)?;
     let mut len = 0usize;
     let result = (|| {
@@ -230,7 +230,7 @@ fn start(env: &Env, term: &Terminal, files: Option<&Channel>) -> Result<i32, Str
     // Guest RAM: one memory object, mapped here to load it and given to
     // the guest as its physical memory from address 0.
     let size = options.memory_mib << 20;
-    let ram = libnode::mem::Vmo::create(size, false).map_err(|e| alloc::format!("guest memory: {e:?}"))?;
+    let ram = libwrit::mem::Vmo::create(size, false).map_err(|e| alloc::format!("guest memory: {e:?}"))?;
     let mapping = ram
         .map(0, size, MapFlags::READ.or(MapFlags::WRITE), MapWindow::Shared)
         .map_err(|e| alloc::format!("mapping guest memory: {e:?}"))?;
@@ -310,7 +310,7 @@ impl Machine<'_> {
 
     fn run_inner(&mut self, vcpu: &hv::Vcpu, run: &mut VcpuRun) -> i32 {
         let stop = loop {
-            let now = libnode::clock_ns();
+            let now = libwrit::clock_ns();
             self.pit.tick(now, &mut self.pic);
             if now >= self.last_poll + INPUT_POLL_NS {
                 self.last_poll = now;
@@ -473,7 +473,7 @@ impl Machine<'_> {
     }
 
     fn port_read(&mut self, port: u16, size: u8) -> u32 {
-        let now = libnode::clock_ns();
+        let now = libwrit::clock_ns();
         match port {
             0x20 | 0x21 | 0xA0 | 0xA1 => self.pic.read(port) as u32,
             0x40..=0x43 | 0x61 => self.pit.read(port, now) as u32,
@@ -486,7 +486,7 @@ impl Machine<'_> {
     }
 
     fn port_write(&mut self, port: u16, size: u8, value: u32) -> Result<(), Stop> {
-        let now = libnode::clock_ns();
+        let now = libwrit::clock_ns();
         let byte = value as u8;
         match port {
             0x20 | 0x21 | 0xA0 | 0xA1 => self.pic.write(port, byte),
@@ -510,10 +510,10 @@ impl Machine<'_> {
 
 fn debug_log(text: &str) {
     // SAFETY: a live string slice.
-    unsafe { libnode::sys::syscall2(libnode::abi::Syscall::DebugLog, text.as_ptr() as u64, text.len() as u64) };
+    unsafe { libwrit::sys::syscall2(libwrit::abi::Syscall::DebugLog, text.as_ptr() as u64, text.len() as u64) };
 }
 
 fn realtime_ns() -> u64 {
     // SAFETY: no arguments.
-    unsafe { libnode::sys::syscall0(libnode::abi::Syscall::ClockRealtime) as u64 }
+    unsafe { libwrit::sys::syscall0(libwrit::abi::Syscall::ClockRealtime) as u64 }
 }

@@ -2,7 +2,7 @@
 /build
 /tools/target
 /tools/nodeboot/target
-/nodefs/target
+/writfs/target
 /doom_reference
 prebuilt/*.iso
 DOOM.WAD

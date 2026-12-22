@@ -1,0 +1,13 @@
+[package]
+name = "writfs-tool"
+version = "0.2.0"
+edition = "2021"
+
+# Make, fill and inspect WritFS disk images from the host: what mtools was
+# for the FAT disk. See docs/FILESYSTEM.md.
+[[bin]]
+name = "writfs"
+path = "src/main.rs"
+
+[dependencies]
+writfs = { path = "../../writfs" }

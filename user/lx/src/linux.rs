@@ -5,7 +5,7 @@
 //! glibc, Go -- executes the instruction itself, with Linux numbers. The
 //! `linux` loader (user/lx/linux/linux.c) maps such a binary into its own
 //! process and calls [`__lx_enter_linux`], which tells the kernel that only
-//! this image's code makes NodeOS syscalls (`process_set_native_range`).
+//! this image's code makes WritOS syscalls (`process_set_native_range`).
 //! From then on a `syscall` anywhere else reaches liblx as an upcall
 //! (`UPCALL_SYSCALL`), and [`syscall`] answers it with the same dispatcher
 //! musl's calls go through, then resumes the program after the instruction.
@@ -18,13 +18,13 @@
 //! * **`clone`.** glibc and Go call it raw: the child continues after the
 //!   `syscall` instruction with the parent's registers, `rax = 0` and a new
 //!   stack. liblx copies the parent's frame onto the child's stack and starts
-//!   a NodeOS thread whose first act is `upcall_return` on that copy.
+//!   a WritOS thread whose first act is `upcall_return` on that copy.
 
 use core::sync::atomic::{AtomicBool, Ordering};
 
-use libnode::sync::SpinLock;
-use nodeos_abi::types::UpcallFrame;
-use nodeos_abi::Syscall;
+use libwrit::sync::SpinLock;
+use writos_abi::types::UpcallFrame;
+use writos_abi::Syscall;
 
 use crate::errno::*;
 
@@ -40,7 +40,7 @@ pub fn active() -> bool {
 /// The calling thread's FS base, from the kernel.
 pub fn fs_base() -> u64 {
     // SAFETY: takes no arguments.
-    unsafe { libnode::sys::syscall0(Syscall::ThreadGetFsBase) as u64 }
+    unsafe { libwrit::sys::syscall0(Syscall::ThreadGetFsBase) as u64 }
 }
 
 /// The path `/proc/self/exe` names.
@@ -69,9 +69,9 @@ pub unsafe extern "C" fn __lx_enter_linux(entry: u64, sp: u64, exe: *const u8) -
     // SAFETY: the linker script defines both bounds of this image's text.
     let (start, end) = unsafe { (&__text_start as *const u8 as u64, &__text_end as *const u8 as u64) };
     // SAFETY: scalar arguments.
-    let raw = unsafe { libnode::sys::syscall2(Syscall::ProcessSetNativeRange, start, end) };
-    if libnode::sys::status(raw).is_err() {
-        libnode::println!("lx: linux: the kernel refused the native range");
+    let raw = unsafe { libwrit::sys::syscall2(Syscall::ProcessSetNativeRange, start, end) };
+    if libwrit::sys::status(raw).is_err() {
+        libwrit::println!("lx: linux: the kernel refused the native range");
         crate::exit(126);
     }
     // SAFETY: the Linux process ABI at entry: `rsp` at argc, `rdx` the
@@ -92,16 +92,16 @@ pub unsafe extern "C" fn __lx_enter_linux(entry: u64, sp: u64, exe: *const u8) -
 /// How many CPUs the kernel runs.
 pub fn cpu_count() -> usize {
     // SAFETY: takes no arguments.
-    let raw = unsafe { libnode::sys::syscall0(Syscall::CpuCount) };
+    let raw = unsafe { libwrit::sys::syscall0(Syscall::CpuCount) };
     (raw.max(1) as usize).min(64)
 }
 
-/// Where a Linux binary's system directories live on NodeOS.
+/// Where a Linux binary's system directories live on WritOS.
 pub const ROOT: &str = "/system/linux";
 
 /// The top-level directories of a Linux system that live under [`ROOT`]
 /// (`/lib`, `/usr`, `/etc` ...). Everything else -- `/home`, `/system`,
-/// `/proc`, `/dev`, `/tmp` -- is NodeOS's own.
+/// `/proc`, `/dev`, `/tmp` -- is WritOS's own.
 const MAPPED: &[&str] = &["bin", "etc", "lib", "lib32", "lib64", "libx32", "opt", "sbin", "srv", "usr", "var"];
 
 /// In Linux mode, `/usr/lib/x.so` is `/system/linux/usr/lib/x.so`: the
@@ -119,7 +119,7 @@ pub fn map_path(path: alloc::string::String) -> alloc::string::String {
     }
 }
 
-/// The Linux path a mapped NodeOS path stands for, for files liblx makes up
+/// The Linux path a mapped WritOS path stands for, for files liblx makes up
 /// itself (`/etc/passwd`, `/etc/resolv.conf`).
 pub fn unmap_path(path: &str) -> &str {
     match path.strip_prefix(ROOT) {
@@ -144,7 +144,7 @@ pub fn synthetic_file(path: &str) -> Option<alloc::string::String> {
             let mut out = String::new();
             for cpu in 0..cpus {
                 out.push_str(&alloc::format!(
-                    "processor\t: {cpu}\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 0\nmodel name\t: NodeOS x86-64 \
+                    "processor\t: {cpu}\nvendor_id\t: GenuineIntel\ncpu family\t: 6\nmodel\t\t: 0\nmodel name\t: WritOS x86-64 \
                      processor\ncpu MHz\t\t: 2000.000\nphysical id\t: 0\nsiblings\t: {cpus}\ncore id\t\t: {cpu}\n\
                      cpu cores\t: {cpus}\napicid\t\t: {cpu}\nflags\t\t: {flags}\n\n"
                 ));
@@ -160,17 +160,17 @@ pub fn synthetic_file(path: &str) -> Option<alloc::string::String> {
         // The clock since boot; the idle time is what was not spent
         // running anything liblx can see, which is all of it.
         "/proc/uptime" => {
-            let centis = libnode::clock_ns() / 10_000_000;
+            let centis = libwrit::clock_ns() / 10_000_000;
             alloc::format!("{}.{:02} {}.{:02}\n", centis / 100, centis % 100, centis * cpus as u64 / 100, centis % 100)
         }
         // No run queue is visible from here: no load to report.
         "/proc/loadavg" => alloc::format!("0.00 0.00 0.00 1/{} {}\n", crate::thread::live(), crate::pid()),
-        // Per-CPU time in USER_HZ (100 a second). NodeOS does not tell a
+        // Per-CPU time in USER_HZ (100 a second). WritOS does not tell a
         // process how busy each CPU has been, so the time since boot is
         // all idle: meters show the machine at rest rather than invent load.
         "/proc/stat" => {
-            let ticks = libnode::clock_ns() / 10_000_000;
-            let boot = (crate::realtime_ns() - libnode::clock_ns()) / 1_000_000_000;
+            let ticks = libwrit::clock_ns() / 10_000_000;
+            let boot = (crate::realtime_ns() - libwrit::clock_ns()) / 1_000_000_000;
             let mut out = alloc::format!("cpu  0 0 0 {} 0 0 0 0 0 0\n", ticks * cpus as u64);
             for cpu in 0..cpus {
                 out.push_str(&alloc::format!("cpu{cpu} 0 0 0 {ticks} 0 0 0 0 0 0\n"));
@@ -186,10 +186,10 @@ pub fn synthetic_file(path: &str) -> Option<alloc::string::String> {
              lo:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\n  \
              eth0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0\n",
         ),
-        "/proc/version" => String::from("Linux version 6.1.0-nodeos (nodeos) #1 SMP\n"),
-        // uid 0 is the only user; its home is /home, where NodeOS keeps
+        "/proc/version" => String::from("Linux version 6.1.0-writos (writos) #1 SMP\n"),
+        // uid 0 is the only user; its home is /home, where WritOS keeps
         // the user's files.
-        "/etc/passwd" => String::from("root:x:0:0:NodeOS user:/home:/bin/sh\n"),
+        "/etc/passwd" => String::from("root:x:0:0:WritOS user:/home:/bin/sh\n"),
         "/etc/group" => String::from("root:x:0:\n"),
         _ => return None,
     })
@@ -242,7 +242,7 @@ pub fn syscall(frame: &mut UpcallFrame) {
         crate::stats::count(n);
     }
     if abort {
-        libnode::println!("lx: abort: from {:#x}", frame.rip);
+        libwrit::println!("lx: abort: from {:#x}", frame.rip);
         crate::signal::report_fault(frame.rip, frame.rsp);
     }
     if tracing {
@@ -256,13 +256,13 @@ pub fn syscall(frame: &mut UpcallFrame) {
             // SAFETY: the Linux contract: a NUL-terminated string. A bad
             // pointer faults, as the call itself would have.
             let bytes = unsafe { core::ffi::CStr::from_ptr(path as *const core::ffi::c_char) }.to_bytes();
-            libnode::println!(
+            libwrit::println!(
                 "lx: trace: [{}] {n} path {}",
                 crate::thread::gettid(),
                 core::str::from_utf8(bytes).unwrap_or("?")
             );
         }
-        libnode::println!(
+        libwrit::println!(
             "lx: trace: [{}] {n} ({:#x}, {:#x}, {:#x}, {:#x})",
             crate::thread::gettid(),
             frame.rdi,
@@ -296,7 +296,7 @@ pub fn syscall(frame: &mut UpcallFrame) {
         };
         let restart = crate::signal::leave(slot, result == -EINTR);
         if tracing {
-            libnode::println!("lx: trace: [{}] {n} -> {result:#x}", crate::thread::gettid());
+            libwrit::println!("lx: trace: [{}] {n} -> {result:#x}", crate::thread::gettid());
         }
         if !(restart && crate::restartable(n)) {
             frame.rax = result as u64;

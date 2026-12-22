@@ -1,7 +1,7 @@
 //! Serving a started program's console, so its standard streams can be
 //! pipes, files or `/dev/null` in this process.
 //!
-//! A NodeOS program's standard input and output are not descriptors: they are
+//! A WritOS program's standard input and output are not descriptors: they are
 //! one console channel. When a program this process starts (`spawn.rs`)
 //! should read from a pipe or write to a file, it is handed a channel whose
 //! other end this process serves instead of the console -- the same thing the
@@ -29,10 +29,10 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::sync::atomic::{AtomicUsize, Ordering};
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::{proto, Signals};
-use libnode::sync::SpinLock;
-use libnode::{Channel, Error, Handle, HandleValue, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::{proto, Signals};
+use libwrit::sync::SpinLock;
+use libwrit::{Channel, Error, Handle, HandleValue, Message};
 
 use crate::fs::{Entry, Object, Pipe, Tty};
 
@@ -162,11 +162,11 @@ pub fn wait_with(deadline_ns: u64, extra: &[(HandleValue, Signals)]) -> bool {
     if items.is_empty() {
         // Nothing to wait on but another thread of this program (a Unix
         // socket's other end): look again in a millisecond.
-        let now = libnode::clock_ns();
+        let now = libwrit::clock_ns();
         let until = if deadline_ns == 0 { now + 1_000_000 } else { deadline_ns.min(now + 1_000_000) };
         return !crate::sleep_until(until);
     }
-    matches!(libnode::wait::wait_any(&items, deadline_ns), Err(Error::Interrupted))
+    matches!(libwrit::wait::wait_any(&items, deadline_ns), Err(Error::Interrupted))
 }
 
 /// In a forked child: the programs the parent serves are the parent's.

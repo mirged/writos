@@ -1,6 +1,6 @@
 //! Inter-process communication.
 //!
-//! IPC is the *only* way a NodeOS process reaches anything outside its own
+//! IPC is the *only* way a WritOS process reaches anything outside its own
 //! address space. There is no shared filesystem namespace to fall back on, no
 //! signals, no shared globals -- if you cannot name it with a handle you cannot
 //! touch it, and the only handles you have are the ones you were given or

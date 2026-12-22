@@ -1,7 +1,7 @@
 /* A Wayland client in the style of weston-simple-shm, built on the host
  * against the host's libwayland-client: a full-screen xdg_toplevel drawn
  * from a wl_shm pool in a memfd, redrawn on every frame callback. On
- * NodeOS it talks to liblx's in-process compositor (user/lx/src/wl.rs),
+ * WritOS it talks to liblx's in-process compositor (user/lx/src/wl.rs),
  * which puts the frames on the screen (docs/HOI4.md, M4).
  *
  *   wlshm [frames]          draw that many frames (default 120)

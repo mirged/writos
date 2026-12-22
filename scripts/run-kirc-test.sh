@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS and run `kirc`, built from upstream source against musl and liblx,
+# Boot WritOS and run `kirc`, built from upstream source against musl and liblx,
 # as an ordinary Linux program: connect to an IRC server on the host, register,
 # join a channel, send a message, read the server's own lines back, and quit.
 #
@@ -74,8 +74,8 @@ fi
 echo "${NAME}: /set #test, then a channel message"
 type_line "/set #test"
 wait_for_server "set #test" 20
-type_line "hello from nodeos"
-if ! wait_for_server "PRIVMSG #test :hello from nodeos" 30; then
+type_line "hello from writos"
+if ! wait_for_server "PRIVMSG #test :hello from writos" 30; then
     echo "${NAME}: FAIL -- kirc did not send the channel message" >&2
     plain_log | tail -30 >&2
     fail=1
@@ -104,7 +104,7 @@ else
     plain_log | tail -30 >&2
     fail=1
 fi
-if wait_for_log "probe \[#test\]: hello from nodeos" 20; then
+if wait_for_log "probe \[#test\]: hello from writos" 20; then
     echo "${NAME}: OK   the echoed channel message reached kirc"
 else
     echo "${NAME}: FAIL -- kirc never showed the echoed message" >&2

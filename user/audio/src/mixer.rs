@@ -9,14 +9,14 @@
 //! # Fixed point, and why there is no floating point here
 //!
 //! Resampling is a rate ratio and a position, and both are kept in 16.16 fixed
-//! point. That is not nostalgia: NodeOS saves SSE state across a context
+//! point. That is not nostalgia: WritOS saves SSE state across a context
 //! switch now (see `docs/COMPOSITOR.md`), but integers are exact, and a mixer
 //! that accumulates position error over a long sound drifts audibly against
 //! everything else in the mix.
 
 use alloc::vec::Vec;
 
-use libnode::abi::proto::{audio_flags, audio_format};
+use libwrit::abi::proto::{audio_flags, audio_format};
 
 /// Voices that can sound at once.
 ///

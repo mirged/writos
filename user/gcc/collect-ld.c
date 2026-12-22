@@ -1,6 +1,6 @@
-/* collect-ld: the linker GCC runs on NodeOS.
+/* collect-ld: the linker GCC runs on WritOS.
  *
- * NodeOS loads NXF images, not ELF (docs/NXF.md), so a program GCC links has
+ * WritOS loads NXF images, not ELF (docs/NXF.md), so a program GCC links has
  * to be packed before it can run. collect2 prefers a `collect-ld` in the
  * compiler's own directory to `ld`, which makes this the place to do it:
  *

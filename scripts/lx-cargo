@@ -1,10 +1,10 @@
 #!/bin/sh
-# Cargo for NodeOS: build a Rust program that uses the standard library.
+# Cargo for WritOS: build a Rust program that uses the standard library.
 #
 #   scripts/lx-cargo build --release [--manifest-path path/to/Cargo.toml]
 #
 # Rust's x86_64-unknown-linux-musl target, with one change: the program links
-# against NodeOS's musl and liblx through scripts/lx-cc instead of the copy of
+# against WritOS's musl and liblx through scripts/lx-cc instead of the copy of
 # musl Rust ships. std then makes Linux system calls exactly as it would on
 # Linux, and liblx answers them (docs/MUSL.md). The ELF lands in
 # target/x86_64-unknown-linux-musl/<profile>/ as usual, ready for nxfpack.

@@ -19,7 +19,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use libnode::println;
+use libwrit::println;
 
 use crate::bap::Video;
 use crate::input::{self, Event, Key};
@@ -129,7 +129,7 @@ impl<'a, 'w> Player<'a, 'w> {
         place: (usize, usize),
     ) -> Self {
         let layout = Layout::new(screen, video.header.width, video.header.height);
-        let now = libnode::clock_ns();
+        let now = libwrit::clock_ns();
         Self {
             pixels: vec![0; video.header.width * video.header.height],
             video,
@@ -223,7 +223,7 @@ impl<'a, 'w> Player<'a, 'w> {
             }
             Event::Key(key) => key,
         };
-        self.osd_until = libnode::clock_ns() + OSD_NS;
+        self.osd_until = libwrit::clock_ns() + OSD_NS;
         self.dirty = true;
         let fps = self.video.header.fps as i64;
         match key {
@@ -325,7 +325,7 @@ impl<'a, 'w> Player<'a, 'w> {
     }
 
     fn say(&mut self, text: String) {
-        self.toast = Some((text, libnode::clock_ns() + TOAST_NS));
+        self.toast = Some((text, libwrit::clock_ns() + TOAST_NS));
     }
 
     // --- The clock and the soundtrack ---------------------------------------
@@ -340,7 +340,7 @@ impl<'a, 'w> Player<'a, 'w> {
                 self.base_sample + mixed.saturating_sub(latency)
             }
             None => {
-                let elapsed = libnode::clock_ns() - self.base_ns;
+                let elapsed = libwrit::clock_ns() - self.base_ns;
                 self.base_sample + elapsed * rate / 1_000_000_000
             }
         }
@@ -377,7 +377,7 @@ impl<'a, 'w> Player<'a, 'w> {
                 let now = self.clock();
                 self.sound = None;
                 self.base_sample = now;
-                self.base_ns = libnode::clock_ns();
+                self.base_ns = libwrit::clock_ns();
                 return;
             }
             let samples = chunk.len() as u64 / 2;
@@ -392,7 +392,7 @@ impl<'a, 'w> Player<'a, 'w> {
             sound.stop();
         }
         self.base_sample = self.video.sample_of(frame);
-        self.base_ns = libnode::clock_ns();
+        self.base_ns = libwrit::clock_ns();
         self.next_audio = frame;
         self.queued = 0;
         self.shown = if self.paused { Some(frame) } else { None };
@@ -403,7 +403,7 @@ impl<'a, 'w> Player<'a, 'w> {
 
     /// Which overlays are up right now: controls, message, help.
     fn overlays(&self) -> (bool, bool, bool) {
-        let now = libnode::clock_ns();
+        let now = libwrit::clock_ns();
         let osd = self.paused || self.settings.info || self.help || now < self.osd_until;
         let toast = self.toast.as_ref().is_some_and(|(_, until)| now < *until);
         (osd, toast, self.help)

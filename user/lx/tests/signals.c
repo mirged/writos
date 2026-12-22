@@ -1,4 +1,4 @@
-/* Signals on NodeOS: handlers, masks, faults, interrupting blocked and
+/* Signals on WritOS: handlers, masks, faults, interrupting blocked and
  * running threads, and signals between processes. The kernel only raises
  * interrupt bits and diverts a thread to liblx (an "upcall"); everything
  * Linux-shaped about it is liblx.

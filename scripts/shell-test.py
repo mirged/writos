@@ -43,7 +43,7 @@ class Monitor:
 def main():
     BUILD.mkdir(exist_ok=True)
     log=BUILD/'shell-serial.log'
-    with tempfile.TemporaryDirectory(prefix='nodeos-shell-')as temp:
+    with tempfile.TemporaryDirectory(prefix='writos-shell-')as temp:
         temp=Path(temp);disk=temp/'disk.img';shutil.copyfile(BUILD/'disk.img',disk)
         script=temp/'SHELL.NSH'
         script.write_text('# quotes, copy protection, scripts and path normalization\nwrite /tmp/quote.txt "alpha beta\\nsecond line\\n"\ncp /tmp/quote.txt /tmp/copy.txt\nappend /tmp/copy.txt "end\\n"\ncp /tmp/quote.txt /tmp/copy.txt\ncp /tmp/copy.txt /tmp/COPY.TXT\ngrep "second line" /tmp/copy.txt\ncd /system/docs; cd ..\ncp /tmp/big.bin /tmp/big-copy.bin\ngrep needle /tmp/wide.txt\nwrite /tmp/done.txt "script complete"\n')
@@ -54,7 +54,7 @@ def main():
         wide=temp/'WIDE.TXT';wide.write_text('a'*16000+' needle\n')
         for fixture in (binary,wide):subprocess.run([str(DISK_TOOL),'put',str(disk),str(fixture),'/tmp/'+fixture.name.lower()],check=True)
         with (BUILD/'shell-qemu.log').open('wb')as errors:
-            proc=subprocess.Popen(['qemu-system-x86_64','-machine','q35','-cpu','qemu64','-m','512M','-boot','d','-no-reboot','-display','none','-cdrom',str(BUILD/'nodeos.iso'),'-drive',f'file={disk},if=virtio,format=raw','-audiodev','none,id=snd0','-device','AC97,audiodev=snd0','-serial',f'file:{log}','-qmp',f'unix:{temp}/qmp.sock,server=on,wait=off'],stdout=errors,stderr=subprocess.STDOUT)
+            proc=subprocess.Popen(['qemu-system-x86_64','-machine','q35','-cpu','qemu64','-m','512M','-boot','d','-no-reboot','-display','none','-cdrom',str(BUILD/'writos.iso'),'-drive',f'file={disk},if=virtio,format=raw','-audiodev','none,id=snd0','-device','AC97,audiodev=snd0','-serial',f'file:{log}','-qmp',f'unix:{temp}/qmp.sock,server=on,wait=off'],stdout=errors,stderr=subprocess.STDOUT)
             try:
                 with contextlib.closing(Monitor(temp/'qmp.sock',proc))as mon:
                     def wait(marker,timeout=30,after=0):
@@ -127,7 +127,7 @@ def main():
         assert subprocess.check_output([str(DISK_TOOL),'cat',str(disk),'/tmp/big-copy.bin'])==binary.read_bytes()
         assert read('done.txt')=='script complete'
         assert read('pipe.txt')=='1:pipeline works\n'
-        assert 'sysinfo: NodeOS system report' in read('pipeapp.txt')
+        assert 'sysinfo: WritOS system report' in read('pipeapp.txt')
         assert read('edit.txt')=='right'
         assert read('key.txt')=='az'
         assert read('word.txt')=='bc'

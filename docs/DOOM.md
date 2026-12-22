@@ -1,4 +1,4 @@
-# Doom on NodeOS
+# Doom on WritOS
 
 Doom is an ordinary disk program launched by `doom` (`/system/commands/doom.nxf`).
 The shell stages its NXF into a memory object, creates a process and supplies

@@ -1,7 +1,7 @@
 //! A Wayland compositor for one client: the program it runs in.
 //!
 //! A Linux program that draws through Wayland (SDL's Wayland backend, Mesa's
-//! EGL) connects to `$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY`. On NodeOS that
+//! EGL) connects to `$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY`. On WritOS that
 //! socket is a liblx Unix socket whose other end is this module
 //! (`unix.rs`), and the program is full-screen, so there is one client and
 //! one window. Requests are handled as the client writes them, on its own
@@ -12,7 +12,7 @@
 //! SDL and Mesa on Linux (docs/hoi4-census.md): `wl_compositor`, `wl_shm`
 //! (pools are `memfd`s, mapped here too), `xdg_wm_base` with one
 //! full-screen toplevel, `wl_seat` with a keyboard and a pointer, and
-//! `wl_output`. A committed buffer is copied into a NodeOS display surface
+//! `wl_output`. A committed buffer is copied into a WritOS display surface
 //! (the same `0x00RRGGBB` pixels) and published with `WM_COMMIT`, whose reply
 //! paces the client to the screen; then the buffer is released and the frame
 //! callbacks fire.
@@ -29,11 +29,11 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::sync::atomic::{AtomicU32, Ordering};
 
-use libnode::abi::proto;
-use libnode::sync::SpinLock;
-use libnode::{Channel, Handle, HandleValue, Message};
-use nodeos_abi::types::{MapFlags, MapWindow};
-use nodeos_abi::Syscall;
+use libwrit::abi::proto;
+use libwrit::sync::SpinLock;
+use libwrit::{Channel, Handle, HandleValue, Message};
+use writos_abi::types::{MapFlags, MapWindow};
+use writos_abi::Syscall;
 
 use crate::fs::{Entry, Object};
 use crate::unix;
@@ -206,7 +206,7 @@ pub fn connect(channel: Arc<SpinLock<unix::Channel>>) -> bool {
         output: 0,
         input: Input { focused: true, ..Default::default() },
     });
-    libnode::println!("lx: wl: client connected");
+    libwrit::println!("lx: wl: client connected");
     true
 }
 
@@ -214,7 +214,7 @@ pub fn connect(channel: Arc<SpinLock<unix::Channel>>) -> bool {
 pub fn disconnect() {
     let gone = STATE.lock().take();
     if gone.is_some() {
-        libnode::println!("lx: wl: client gone after {} frames", FRAMES.load(Ordering::Relaxed));
+        libwrit::println!("lx: wl: client gone after {} frames", FRAMES.load(Ordering::Relaxed));
     }
     if let Some(compositor) = gone {
         if let Some(screen) = &compositor.screen {
@@ -250,7 +250,7 @@ pub fn dispatch() {
         let args: Vec<u8> = compositor.partial[at + 8..at + size].to_vec();
         at += size;
         if TRACE.load(Ordering::Relaxed) {
-            libnode::println!("lx: wl: request {object}.{opcode} ({} bytes)", size - 8);
+            libwrit::println!("lx: wl: request {object}.{opcode} ({} bytes)", size - 8);
         }
         request(compositor, &mut out, object, opcode, &args);
     }
@@ -549,7 +549,7 @@ fn bind(c: &mut Compositor, out: &mut Events, name: u32, version: u32, id: u32) 
             out.send(
                 id,
                 0,
-                &[Arg::I(0), Arg::I(0), Arg::I(520), Arg::I(290), Arg::I(0), Arg::S("NodeOS"), Arg::S("display"), Arg::I(0)],
+                &[Arg::I(0), Arg::I(0), Arg::I(520), Arg::I(290), Arg::I(0), Arg::S("WritOS"), Arg::S("display"), Arg::I(0)],
             );
             out.send(id, 1, &[Arg::U(3), Arg::I(width as i32), Arg::I(height as i32), Arg::I(60000)]);
             out.send(id, 3, &[Arg::I(1)]);
@@ -600,7 +600,7 @@ fn commit(c: &mut Compositor, out: &mut Events, surface: u32) {
         // keeps its buffer for when it gets a role.
         out.send(buffer, 0, &[]); // wl_buffer.release
     }
-    let now = (libnode::clock_ns() / 1_000_000) as u32;
+    let now = (libwrit::clock_ns() / 1_000_000) as u32;
     for id in frames {
         out.send(id, 0, &[Arg::U(now)]);
         c.objects.remove(&id);
@@ -617,7 +617,7 @@ fn screen_size(c: &mut Compositor) -> (u32, u32) {
     c.screen.as_ref().map_or((1280, 720), |s| (s.width, s.height))
 }
 
-/// Create the NodeOS display surface, the size of the screen.
+/// Create the WritOS display surface, the size of the screen.
 fn ensure_screen(c: &mut Compositor) {
     if c.screen.is_some() || DISPLAY.load(Ordering::Relaxed) == 0 {
         return;
@@ -631,10 +631,10 @@ fn ensure_screen(c: &mut Compositor) {
     let Some(vmo) = reply.handles.into_iter().next() else { return };
     let encoded = MapFlags::READ.or(MapFlags::WRITE).0 as u64 | ((MapWindow::Heap as u64) << 16);
     // SAFETY: scalar arguments; the reply's memory object is the surface.
-    let raw = unsafe { libnode::sys::syscall6(Syscall::MemoryMap, 0, vmo.raw().0 as u64, 0, info.size, encoded, 0) };
-    let Ok(base) = libnode::sys::status(raw) else { return };
+    let raw = unsafe { libwrit::sys::syscall6(Syscall::MemoryMap, 0, vmo.raw().0 as u64, 0, info.size, encoded, 0) };
+    let Ok(base) = libwrit::sys::status(raw) else { return };
     core::mem::forget(vmo);
-    libnode::println!("lx: wl: screen {}x{}", info.width, info.height);
+    libwrit::println!("lx: wl: screen {}x{}", info.width, info.height);
     c.screen = Some(Screen { surface: info.surface, base: base as u64, width: info.width, height: info.height, pitch: info.pitch });
     // The broker's first event says the surface is in front and where the
     // pointer is: take it now, before anything is told to `enter`.
@@ -698,7 +698,7 @@ const POINTER_FRAME_VERSION: u32 = 5;
 
 fn input_event(c: &mut Compositor, out: &mut Events, event: &proto::WmEvent, moved: &mut bool) {
     use proto::{wm_button, wm_event};
-    let time = (libnode::clock_ns() / 1_000_000) as u32;
+    let time = (libwrit::clock_ns() / 1_000_000) as u32;
     match event.kind {
         wm_event::KEY if c.input.entered => {
             let key = proto::evdev_key(event.scancode, event.extended != 0);
@@ -983,7 +983,7 @@ fn unmap(base: u64, size: u64) {
 /// The xkb keymap the keyboard uses, from the Linux root
 /// (scripts/build-linux-root.sh), in a memfd.
 fn keymap(out: &mut Events, keyboard: u32, version: u32) {
-    let Some(text) = crate::fs::read_file("/system/linux/usr/share/nodeos/keymap.xkb") else { return };
+    let Some(text) = crate::fs::read_file("/system/linux/usr/share/writos/keymap.xkb") else { return };
     let Ok(mut memfd) = unix::memfd_create() else { return };
     let mut bytes = text;
     bytes.push(0);

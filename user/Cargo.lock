@@ -4,18 +4,18 @@ version = 4
 
 [[package]]
 name = "audio"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
 name = "bench"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
@@ -32,10 +32,10 @@ checksum = "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b"
 
 [[package]]
 name = "cc"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
@@ -46,11 +46,11 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "console"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libdraw",
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
@@ -95,37 +95,37 @@ dependencies = [
 
 [[package]]
 name = "display"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libdraw",
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
 name = "doom"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
 name = "edit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libdraw",
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
 name = "fs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodefs",
- "nodeos-abi",
+ "libwrit",
+ "writfs",
+ "writos-abi",
 ]
 
 [[package]]
@@ -149,38 +149,38 @@ dependencies = [
 
 [[package]]
 name = "httpd"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
+ "libwrit",
  "net",
 ]
 
 [[package]]
 name = "init"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
 name = "libdraw"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
-name = "libnode"
-version = "0.1.0"
+name = "libwrit"
+version = "0.2.0"
 dependencies = [
- "nodeos-abi",
+ "writos-abi",
 ]
 
 [[package]]
 name = "lx"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
+ "libwrit",
  "net",
- "nodeos-abi",
+ "writos-abi",
 ]
 
 [[package]]
@@ -191,28 +191,20 @@ checksum = "0ca88d725a0a943b096803bd34e73a4437208b6077654cc4ecb2947a5f91618d"
 
 [[package]]
 name = "net"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
  "smoltcp",
+ "writos-abi",
 ]
 
 [[package]]
 name = "netprobe"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
+ "libwrit",
  "net",
 ]
-
-[[package]]
-name = "nodefs"
-version = "0.1.0"
-
-[[package]]
-name = "nodeos-abi"
-version = "0.1.0"
 
 [[package]]
 name = "proc-macro2"
@@ -225,10 +217,10 @@ dependencies = [
 
 [[package]]
 name = "prof"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
@@ -242,10 +234,10 @@ dependencies = [
 
 [[package]]
 name = "shell"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
@@ -270,10 +262,10 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "stress"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
@@ -289,10 +281,10 @@ dependencies = [
 
 [[package]]
 name = "sysinfo"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
@@ -317,18 +309,18 @@ dependencies = [
 
 [[package]]
 name = "top"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
 name = "tree"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
@@ -339,25 +331,33 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "usb"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
 name = "video"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libdraw",
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
 
 [[package]]
 name = "vm"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "libnode",
- "nodeos-abi",
+ "libwrit",
+ "writos-abi",
 ]
+
+[[package]]
+name = "writfs"
+version = "0.2.0"
+
+[[package]]
+name = "writos-abi"
+version = "0.2.0"

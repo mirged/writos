@@ -1,6 +1,6 @@
 //! Legacy 8259A programmable interrupt controller.
 //!
-//! NodeOS uses the PIC only to *disable* it. The vectors it delivers by
+//! WritOS uses the PIC only to *disable* it. The vectors it delivers by
 //! default collide with the CPU's architectural exceptions, so it must be
 //! remapped before interrupts are enabled even if the machine will end up
 //! using the APIC. Once the I/O APIC is up, the PIC is fully masked and left

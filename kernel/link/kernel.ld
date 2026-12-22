@@ -1,4 +1,4 @@
-/* NodeOS kernel image layout.
+/* WritOS kernel image layout.
  *
  * The image is loaded by a Multiboot2 boot loader at KERNEL_LMA in physical
  * memory while running in 32-bit protected mode. A small trampoline lives in
@@ -66,7 +66,7 @@ SECTIONS
         . = ALIGN(8);
         /* Linker-set of kernel self-tests (see kernel::selftest). */
         __selftest_start = .;
-        KEEP(*(.nodeos.selftest))
+        KEEP(*(.writos.selftest))
         __selftest_end = .;
         . = ALIGN(4096);
         __rodata_end = .;

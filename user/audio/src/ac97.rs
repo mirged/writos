@@ -27,14 +27,14 @@
 //!
 //! # Why it polls
 //!
-//! The card raises an interrupt on each buffer completion and NodeOS has no
+//! The card raises an interrupt on each buffer completion and WritOS has no
 //! bindable interrupt object, so this driver reads `CIV` instead. That is a
 //! real limitation and it costs a wakeup every few milliseconds -- but it also
 //! means the driver needs no authority over an interrupt line, and the mixing
 //! it does per tick has to happen on a timer anyway.
 
-use libnode::device::{Device, Dma};
-use libnode::Error;
+use libwrit::device::{Device, Dma};
+use libwrit::Error;
 
 /// Mixer registers live in port window 0.
 const NAM: u32 = 0;
@@ -184,7 +184,7 @@ impl Ac97 {
             if self.device.read32(NABM, GLOBAL_STATUS)? & GLOBAL_PRIMARY_READY != 0 {
                 break;
             }
-            libnode::yield_now();
+            libwrit::yield_now();
         }
 
         self.device.write16(NAM, NAM_RESET, 0)?;
@@ -203,7 +203,7 @@ impl Ac97 {
             if self.device.read8(NABM, PCM_OUT + BOX_CONTROL)? & CONTROL_RESET as u8 == 0 {
                 break;
             }
-            libnode::yield_now();
+            libwrit::yield_now();
         }
         Ok(())
     }

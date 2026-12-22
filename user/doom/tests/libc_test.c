@@ -8,12 +8,12 @@
  * ndos_* platform functions implemented as raw Linux syscalls, and checks
  * them directly.
  *
- * Run it with `make test-doom-libc`. It is not part of the NodeOS image.
+ * Run it with `make test-doom-libc`. It is not part of the WritOS image.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "nodeos_platform.h"
+#include "writos_platform.h"
 
 static long sys(long n, long a, long b, long c) {
     long r; __asm__ volatile("syscall" : "=a"(r) : "a"(n),"D"(a),"S"(b),"d"(c) : "rcx","r11","memory"); return r;

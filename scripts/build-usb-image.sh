@@ -6,11 +6,11 @@
 # The image is GPT with one FAT32 EFI system partition:
 #
 #   /EFI/BOOT/BOOTX64.EFI      nodeboot: picks the display, then starts GRUB
-#   /EFI/NODEOS/GRUBX64.EFI    GRUB, with everything it needs built in
-#   /EFI/NODEOS/DISPLAY.CFG    auto | external | internal
-#   /EFI/NODEOS/NODEBOOT.LOG   written by nodeboot at every boot
+#   /EFI/WRITOS/GRUBX64.EFI    GRUB, with everything it needs built in
+#   /EFI/WRITOS/DISPLAY.CFG    auto | external | internal
+#   /EFI/WRITOS/NODEBOOT.LOG   written by nodeboot at every boot
 #   /boot/grub/grub.cfg        grub/grub-usb.cfg
-#   /boot/nodeos-kernel, /boot/*.nxf, /boot/disk.img
+#   /boot/writos-kernel, /boot/*.nxf, /boot/disk.img
 #
 # Write it with: sudo dd if=OUTPUT of=/dev/sdX bs=4M conv=fsync status=progress
 set -eu
@@ -22,7 +22,7 @@ nodeboot=$4
 cfg=$5
 shift 5
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/nodeos-usb.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/writos-usb.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 grub-mkimage -O x86_64-efi -o "$work/grubx64.efi" -p /boot/grub \
@@ -39,18 +39,18 @@ esp_mb=$((size_kb / 1024 + 48))
 
 esp="$work/esp.img"
 dd if=/dev/zero of="$esp" bs=1M count="$esp_mb" status=none
-mformat -i "$esp" -F -v NODEOS ::
-mmd -i "$esp" ::/EFI ::/EFI/BOOT ::/EFI/NODEOS ::/boot ::/boot/grub ::/boot/grub/fonts
+mformat -i "$esp" -F -v WRITOS ::
+mmd -i "$esp" ::/EFI ::/EFI/BOOT ::/EFI/WRITOS ::/boot ::/boot/grub ::/boot/grub/fonts
 mcopy -i "$esp" "$nodeboot" ::/EFI/BOOT/BOOTX64.EFI
-mcopy -i "$esp" "$work/grubx64.efi" ::/EFI/NODEOS/GRUBX64.EFI
-printf '%s\n' "${NODEOS_DISPLAY:-auto}" \
+mcopy -i "$esp" "$work/grubx64.efi" ::/EFI/WRITOS/GRUBX64.EFI
+printf '%s\n' "${WRITOS_DISPLAY:-auto}" \
     '# auto: the external monitor if one is connected, else the built-in screen.' \
     '# external: the external GPU even if no monitor answered. internal: the built-in screen.' \
     > "$work/display.cfg"
-mcopy -i "$esp" "$work/display.cfg" ::/EFI/NODEOS/DISPLAY.CFG
+mcopy -i "$esp" "$work/display.cfg" ::/EFI/WRITOS/DISPLAY.CFG
 mcopy -i "$esp" "$cfg" ::/boot/grub/grub.cfg
 mcopy -i "$esp" "$font" ::/boot/grub/fonts/unicode.pf2
-mcopy -i "$esp" "$kernel" ::/boot/nodeos-kernel
+mcopy -i "$esp" "$kernel" ::/boot/writos-kernel
 mcopy -i "$esp" "$disk" ::/boot/disk.img
 for module in "$@"; do
     mcopy -i "$esp" "$module" "::/boot/$(basename "$module")"

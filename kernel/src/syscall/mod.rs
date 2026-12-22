@@ -5,16 +5,16 @@
 //! argument, and the kernel's only question is "does this handle carry the
 //! right for this operation?".
 //!
-//! See [`nodeos_abi::syscall`] for the numbering and the register convention.
+//! See [`writos_abi::syscall`] for the numbering and the register convention.
 
 pub mod entry;
 
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use nodeos_abi::message::{MessageDescriptor, MAX_HANDLES, MAX_PAYLOAD};
-use nodeos_abi::types::{HandleInfo, LoadedImageInfo, MapFlags as AbiMapFlags, MapWindow, ThreadParams};
-use nodeos_abi::{Error, Syscall};
+use writos_abi::message::{MessageDescriptor, MAX_HANDLES, MAX_PAYLOAD};
+use writos_abi::types::{HandleInfo, LoadedImageInfo, MapFlags as AbiMapFlags, MapWindow, ThreadParams};
+use writos_abi::{Error, Syscall};
 
 use crate::arch::x86_64::trap::TrapFrame;
 use crate::ipc::message::{Message, MessageFlags};
@@ -243,7 +243,7 @@ fn dispatch(syscall: Syscall, args: &Args, frame: &mut TrapFrame) -> Result<i64,
         }
         Syscall::VcpuSetState => {
             let vcpu = vcpu_of(args.a0, Rights::WRITE)?;
-            let state = uaccess::read_struct::<nodeos_abi::types::VcpuState>(args.a1)?;
+            let state = uaccess::read_struct::<writos_abi::types::VcpuState>(args.a1)?;
             vcpu.set_state(&state)?;
             Ok(0)
         }
@@ -308,7 +308,7 @@ fn check_user_entry(entry: u64, stack: u64) -> Result<(), Error> {
 ///
 /// The bootstrap handle is *moved* into the child and delivered in `RDI`. It is
 /// the only handle the child starts with; everything else must arrive as a
-/// message on it. That single constraint is what makes a NodeOS process's
+/// message on it. That single constraint is what makes a WritOS process's
 /// authority auditable: read one channel's traffic and you have seen everything
 /// it was ever given.
 fn sys_process_start(args: &Args) -> Result<i64, Error> {
@@ -908,7 +908,7 @@ fn sys_device_get_vmo(args: &Args) -> Result<i64, Error> {
 /// carry.
 fn sys_device_info(args: &Args) -> Result<i64, Error> {
     use crate::obj::device::DeviceKind;
-    use nodeos_abi::types::{device_kind, DeviceInfo};
+    use writos_abi::types::{device_kind, DeviceInfo};
 
     let process = current()?;
     let handle = process
@@ -1046,7 +1046,7 @@ fn sys_device_pio_write(args: &Args) -> Result<i64, Error> {
 /// right, because knowing a physical address is only useful to something that
 /// can make a device follow it, and that is what the device capability is.
 fn sys_device_dma_alloc(args: &Args) -> Result<i64, Error> {
-    use nodeos_abi::types::DmaInfo;
+    use writos_abi::types::DmaInfo;
 
     let process = current()?;
     let handle = process
@@ -1332,7 +1332,7 @@ fn object_type_code(kind: ObjectType) -> u32 {
 /// returns the index of the first such item. The observed signals are written
 /// back into each item, so one call reports the whole picture.
 fn sys_wait(args: &Args) -> Result<i64, Error> {
-    use nodeos_abi::types::WaitItem;
+    use writos_abi::types::WaitItem;
 
     let process = current()?;
     let count = args.a1 as usize;
@@ -1434,7 +1434,7 @@ fn sys_object_signal(args: &Args) -> Result<i64, Error> {
     Ok(0)
 }
 
-/// `process_kill_pid(pid, code)`; see `nodeos_abi::Syscall`.
+/// `process_kill_pid(pid, code)`; see `writos_abi::Syscall`.
 fn sys_process_kill_pid(args: &Args) -> Result<i64, Error> {
     let caller = current()?;
     if !caller.granted().contains(CapClass::Debug) {
@@ -1458,9 +1458,9 @@ fn sys_process_kill_pid(args: &Args) -> Result<i64, Error> {
     }
 }
 
-/// `profile_control(op, arg, buf, len)`; see `nodeos_abi::Syscall`.
+/// `profile_control(op, arg, buf, len)`; see `writos_abi::Syscall`.
 fn sys_profile_control(args: &Args) -> Result<i64, Error> {
-    use nodeos_abi::types::ProfileSample;
+    use writos_abi::types::ProfileSample;
     if !current()?.granted().contains(CapClass::Debug) {
         return Err(Error::AccessDenied);
     }
@@ -1492,7 +1492,7 @@ fn sys_profile_control(args: &Args) -> Result<i64, Error> {
 
 /// `system_snapshot(buf, len) -> bytes written`
 fn sys_system_snapshot(args: &Args) -> Result<i64, Error> {
-    use nodeos_abi::types::{ProcessRecord, SystemHeader, SNAPSHOT_CPUS};
+    use writos_abi::types::{ProcessRecord, SystemHeader, SNAPSHOT_CPUS};
     if !current()?.granted().contains(CapClass::Debug) {
         return Err(Error::AccessDenied);
     }
@@ -1602,7 +1602,7 @@ fn vcpu_of(value: u64, rights: Rights) -> Result<Arc<crate::hv::Vcpu>, Error> {
 /// `vcpu_run(vcpu, run_ptr) -> status`
 fn sys_vcpu_run(args: &Args) -> Result<i64, Error> {
     let vcpu = vcpu_of(args.a0, Rights::EXECUTE)?;
-    let mut run = uaccess::read_struct::<nodeos_abi::types::VcpuRun>(args.a1)?;
+    let mut run = uaccess::read_struct::<writos_abi::types::VcpuRun>(args.a1)?;
     vcpu.run(&mut run)?;
     uaccess::write_struct(args.a1, &run)?;
     Ok(0)

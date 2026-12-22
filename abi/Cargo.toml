@@ -1,6 +1,6 @@
 [package]
-name = "nodeos-abi"
-version = "0.1.0"
+name = "writos-abi"
+version = "0.2.0"
 edition = "2021"
 
 [lib]

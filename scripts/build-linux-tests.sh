@@ -1,6 +1,6 @@
 #!/bin/sh
-# Build the unmodified Linux programs `make test-linux` runs on NodeOS
-# through `linux` (user/lx/linux): plain host builds, nothing NodeOS-specific.
+# Build the unmodified Linux programs `make test-linux` runs on WritOS
+# through `linux` (user/lx/linux): plain host builds, nothing WritOS-specific.
 #
 #   build/linux-tests/hello-static       glibc, static
 #   build/linux-tests/hello-static-pie   glibc, static PIE

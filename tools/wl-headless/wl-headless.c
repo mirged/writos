@@ -1,11 +1,11 @@
 /* wl-headless: a Wayland compositor with no screen, for one client.
  *
- * It offers exactly what NodeOS's in-process compositor will (docs/HOI4.md,
+ * It offers exactly what WritOS's in-process compositor will (docs/HOI4.md,
  * M4): wl_compositor, wl_shm, xdg_wm_base with one maximised toplevel,
  * wl_seat (pointer and keyboard, with an xkb keymap), wl_output, and frame
  * callbacks paced at 60 Hz. What the client commits is copied into a
  * framebuffer, which is written out as PPM screenshots. If SDL2 and Mesa's
- * EGL run against this, they will run against NodeOS's.
+ * EGL run against this, they will run against WritOS's.
  *
  *   wl-headless [-s socket] [-o shot-dir] [-i shot-interval-ms] [-W w] [-H h]
  *
@@ -378,7 +378,7 @@ static void bind_output(struct wl_client *c, void *data, uint32_t version, uint3
 	(void)data;
 	struct wl_resource *r = wl_resource_create(c, &wl_output_interface, version, id);
 	wl_resource_set_implementation(r, &output_impl, NULL, NULL);
-	wl_output_send_geometry(r, 0, 0, 520, 290, WL_OUTPUT_SUBPIXEL_UNKNOWN, "NodeOS", "headless", WL_OUTPUT_TRANSFORM_NORMAL);
+	wl_output_send_geometry(r, 0, 0, 520, 290, WL_OUTPUT_SUBPIXEL_UNKNOWN, "WritOS", "headless", WL_OUTPUT_TRANSFORM_NORMAL);
 	wl_output_send_mode(r, WL_OUTPUT_MODE_CURRENT | WL_OUTPUT_MODE_PREFERRED, width, height, 60000);
 	if (version >= 2)
 		wl_output_send_scale(r, 1);

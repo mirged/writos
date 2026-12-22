@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the Linux root NodeOS keeps at /system/linux (docs/HOI4.md, M2): the
+# Build the Linux root WritOS keeps at /system/linux (docs/HOI4.md, M2): the
 # host's glibc dynamic linker and, for each program named, the shared
 # libraries it needs, copied from this (Debian) host into build/linux-root
 # with Debian's layout:
@@ -61,8 +61,8 @@ for program in "$@"; do
     done
 done
 # The xkb keymap liblx's compositor gives Wayland clients (user/lx/src/wl.rs).
-mkdir -p "$out/usr/share/nodeos"
+mkdir -p "$out/usr/share/writos"
 cc -O2 -o "$root/build/dump-keymap" "$root/tools/wl-headless/dump-keymap.c" $(pkg-config --cflags --libs xkbcommon)
-"$root/build/dump-keymap" > "$out/usr/share/nodeos/keymap.xkb"
+"$root/build/dump-keymap" > "$out/usr/share/writos/keymap.xkb"
 
 echo "build-linux-root: $(find "$out" -type f | wc -l) files, $(du -sh "$out" | cut -f1)"

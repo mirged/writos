@@ -1,6 +1,6 @@
 //! Spin locks.
 //!
-//! NodeOS deliberately has only two locking primitives in the kernel:
+//! WritOS deliberately has only two locking primitives in the kernel:
 //!
 //! * [`SpinLock`] -- a plain ticket-free test-and-test-and-set lock, legal only
 //!   where the lock is never taken from an interrupt handler.

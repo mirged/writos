@@ -1,8 +1,8 @@
-# Building NodeOS
+# Building WritOS
 
 ## The unusual part
 
-NodeOS builds a freestanding kernel and freestanding userspace programs using a
+WritOS builds a freestanding kernel and freestanding userspace programs using a
 **stable** Rust toolchain and the **host** target triple
 (`x86_64-unknown-linux-gnu`), with `#![no_std]` and a custom linker script.
 
@@ -21,7 +21,7 @@ so it takes the other road -- and the road turns out to be perfectly good:
 ### What we have to supply ourselves
 
 Because the host target assumes a libc, `compiler_builtins` is built *without*
-its `mem` feature. `kernel/src/rt.rs` and `user/libnode/src/rt.rs` therefore
+its `mem` feature. `kernel/src/rt.rs` and `user/libwrit/src/rt.rs` therefore
 provide `memcpy`, `memmove`, `memset`, `memcmp`, `bcmp` and `strlen`, plus
 `rust_eh_personality` and `_Unwind_Resume` stubs that the precompiled `core`
 references but that `panic = "abort"` makes unreachable.
@@ -63,8 +63,8 @@ make run        # boot the full-screen shell in QEMU
 make kernel     # just the kernel ELF
 make user       # just the userspace programs
 make modules    # pack userspace programs into NXF images
-make iso        # build the interactive ISO, build/nodeos.iso
-make disk       # build the disk (NodeFS; DISK_FORMAT=fat for FAT), build/disk.img
+make iso        # build the interactive ISO, build/writos.iso
+make disk       # build the disk (WritFS; DISK_FORMAT=fat for FAT), build/disk.img
 make lx-apps    # musl, liblx, the `linux` loader and Lua, for Linux programs
 make debug      # boot and wait for gdb on :1234
 make test       # headless self-tests
@@ -74,9 +74,9 @@ make clean
 The ISO build includes GRUB's BIOS and UEFI boot images when both GRUB module
 sets are installed. Do not restrict `grub-mkrescue` to `i386-pc`: that produces
 a BIOS-only ISO, which does not show up in the boot menu of UEFI-only machines.
-The generated `build/nodeos.iso` can be written directly to a USB drive with
+The generated `build/writos.iso` can be written directly to a USB drive with
 Rufus in DD mode or another raw image writer. On Linux, use `lsblk` to identify
-the whole USB device, then write with `sudo dd if=build/nodeos.iso
+the whole USB device, then write with `sudo dd if=build/writos.iso
 of=/dev/sdX bs=4M status=progress oflag=sync` (replace `/dev/sdX` with the
 device, not a partition). This erases the selected drive.
 
@@ -86,7 +86,7 @@ while `make run` holds the ordinary disk.
 
 Some pieces are built by scripts rather than the Makefile, because they
 download or copy large things: `scripts/build-gcc.sh` (GCC and binutils for
-NodeOS), `scripts/build-linux-root.sh` (a Linux root from the host's
+WritOS), `scripts/build-linux-root.sh` (a Linux root from the host's
 libraries), and for Hearts of Iron IV `scripts/build-goldberg.sh`,
 `scripts/build-hoi4-disk.sh` and `scripts/run-hoi4.sh` (docs/HOI4.md).
 For interactive play, use `make run-hoi4`; the shell starts the game only
@@ -114,14 +114,14 @@ because that is cargo's working directory when it invokes `rustc`.
 
 ```sh
 make debug            # in one terminal
-gdb target/kernel/release/nodeos-kernel -ex 'target remote :1234'
+gdb target/kernel/release/writos-kernel -ex 'target remote :1234'
 ```
 
 The kernel image carries full DWARF, and every address printed in a panic is a
 link-time address, so `addr2line` works directly:
 
 ```sh
-addr2line -e target/kernel/release/nodeos-kernel -f -C 0xffffffff8021...
+addr2line -e target/kernel/release/writos-kernel -f -C 0xffffffff8021...
 ```
 
 QEMU's own tracing is often faster for entry-path bugs:

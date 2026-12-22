@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Name the hot spots a `prof` run left in a NodeOS serial log.
+"""Name the hot spots a `prof` run left in a WritOS serial log.
 
     scripts/prof-report.py build/hoi4/serial.log
     scripts/prof-report.py LOG --root build/linux-root-hoi4 --map /home/hoi4=~/hoi4-install
@@ -8,7 +8,7 @@
 distinct address. This groups them by function:
 
 * kernel samples, with addr2line on the kernel ELF;
-* NodeOS programs, with addr2line on their ELF in target/user/;
+* WritOS programs, with addr2line on their ELF in target/user/;
 * Linux programs, through the `lx: map` lines liblx logs under LX_MAPS=1,
   which say which file and offset each code mapping holds. `/system/linux`
   is looked up under --root, other paths through --map PREFIX=DIR.
@@ -53,7 +53,7 @@ def main():
     parser.add_argument("--root", default=os.path.join(ROOT, "build/linux-root"),
                         help="host directory holding /system/linux's files")
     parser.add_argument("--map", action="append", default=[], metavar="PREFIX=DIR",
-                        help="where other NodeOS paths are on the host")
+                        help="where other WritOS paths are on the host")
     parser.add_argument("--profile", default="release")
     parser.add_argument("--top", type=int, default=30)
     args = parser.parse_args()
@@ -91,7 +91,7 @@ def main():
         return path
 
     # Resolve every sample to (binary, address in it).
-    kernel_elf = os.path.join(ROOT, "target/kernel", args.profile, "nodeos-kernel")
+    kernel_elf = os.path.join(ROOT, "target/kernel", args.profile, "writos-kernel")
     user_dir = os.path.join(ROOT, "target/user/x86_64-unknown-linux-gnu", args.profile)
     wanted = collections.defaultdict(set)
     located = []

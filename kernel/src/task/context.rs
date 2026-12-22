@@ -2,7 +2,7 @@
 //!
 //! # What is saved where
 //!
-//! NodeOS splits a thread's machine state in two:
+//! WritOS splits a thread's machine state in two:
 //!
 //! * The **trap frame** (`arch::trap::TrapFrame`) holds the *user* state. It is
 //!   built by the interrupt/syscall entry stubs on the thread's own kernel

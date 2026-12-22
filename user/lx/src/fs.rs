@@ -8,8 +8,8 @@
 //! not a request to anyone.
 //!
 //! Requests go out with raw `channel_call`s into caller-owned buffers rather
-//! than through `libnode::Channel::call`: a `read` replies straight into the
-//! program's own buffer, and libnode's allocator never reclaims the large
+//! than through `libwrit::Channel::call`: a `read` replies straight into the
+//! program's own buffer, and libwrit's allocator never reclaims the large
 //! reply buffers `call` would allocate for each one.
 
 use alloc::string::String;
@@ -18,10 +18,10 @@ use alloc::vec::Vec;
 use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use libnode::sync::SpinLock;
+use libwrit::sync::SpinLock;
 use net::ready;
-use nodeos_abi::message::{MessageDescriptor, MessageFlags};
-use nodeos_abi::{proto, Syscall};
+use writos_abi::message::{MessageDescriptor, MessageFlags};
+use writos_abi::{proto, Syscall};
 
 use crate::errno::*;
 use crate::AT_FDCWD;
@@ -132,14 +132,14 @@ pub(crate) fn call(
     };
     // SAFETY: both descriptors point at live buffers of the declared sizes.
     let raw = unsafe {
-        libnode::sys::syscall3(
+        libwrit::sys::syscall3(
             Syscall::ChannelCall,
             channel as u64,
             &request as *const _ as u64,
             &mut response as *mut _ as u64,
         )
     };
-    libnode::sys::ok(raw).map_err(from_error)?;
+    libwrit::sys::ok(raw).map_err(from_error)?;
     let got = response.payload_len as usize;
     if MessageFlags(response.flags).contains(MessageFlags::ERROR) {
         // SAFETY: `reply_ptr` has at least four bytes.
@@ -306,7 +306,7 @@ pub(crate) enum Object {
     Socket(crate::net::Socket),
     Mem(MemFile),
     Pipe(PipeEnd),
-    /// A NodeOS handle the program holds, for `poll` (`native.rs`).
+    /// A WritOS handle the program holds, for `poll` (`native.rs`).
     Handle(u32),
     /// One end of a pseudo-terminal (`pty.rs`).
     Pty(crate::pty::Shared),
@@ -331,7 +331,7 @@ pub(crate) struct Term {
 impl Drop for Term {
     fn drop(&mut self) {
         // SAFETY: scalar argument; the handle is this descriptor's own.
-        unsafe { libnode::sys::syscall1(Syscall::CapabilityClose, self.handle as u64) };
+        unsafe { libwrit::sys::syscall1(Syscall::CapabilityClose, self.handle as u64) };
     }
 }
 
@@ -946,9 +946,9 @@ pub fn fill_vmo(fd: i32, vmo: u64, offset: u64, len: u64) -> Result<(), i64> {
         }
         // SAFETY: `chunk[..got]` is a valid readable slice.
         let raw = unsafe {
-            libnode::sys::syscall6(Syscall::MemoryTransfer, vmo, done, chunk.as_ptr() as u64, got as u64, 1, 0)
+            libwrit::sys::syscall6(Syscall::MemoryTransfer, vmo, done, chunk.as_ptr() as u64, got as u64, 1, 0)
         };
-        libnode::sys::ok(raw).map_err(from_error)?;
+        libwrit::sys::ok(raw).map_err(from_error)?;
         done += got as u64;
     }
     Ok(())
@@ -1257,10 +1257,10 @@ fn hang_up(console: u32) {
     if console != CONSOLE.load(Ordering::Relaxed) || HUNG_UP.load(Ordering::Relaxed) {
         return;
     }
-    let handle = core::mem::ManuallyDrop::new(libnode::Handle::from_raw(libnode::HandleValue(console)));
+    let handle = core::mem::ManuallyDrop::new(libwrit::Handle::from_raw(libwrit::HandleValue(console)));
     let gone = handle
-        .wait(libnode::abi::Signals::PEER_CLOSED, 1)
-        .is_ok_and(|seen| seen.contains(libnode::abi::Signals::PEER_CLOSED));
+        .wait(libwrit::abi::Signals::PEER_CLOSED, 1)
+        .is_ok_and(|seen| seen.contains(libwrit::abi::Signals::PEER_CLOSED));
     if gone && !HUNG_UP.swap(true, Ordering::Relaxed) {
         crate::signal::raise_process(1);
     }
@@ -1315,7 +1315,7 @@ fn utf8_for(console: u32, chunk: &[u8]) -> Vec<u8> {
 
 fn emit_mirror(line: &mut Vec<u8>) {
     let text = String::from_utf8_lossy(line);
-    libnode::println!("lx: | {text}");
+    libwrit::println!("lx: | {text}");
     line.clear();
 }
 
@@ -1648,7 +1648,7 @@ fn read_unix(fd: i32, out: &mut [u8], nonblock: bool) -> (i64, Vec<Entry>) {
             Ok(None) => {
                 // Nothing will arrive from an in-process peer while this
                 // thread waits for it, except from another thread: yield.
-                if !crate::sleep_until(libnode::clock_ns() + 1_000_000) {
+                if !crate::sleep_until(libwrit::clock_ns() + 1_000_000) {
                     return (-EINTR, Vec::new());
                 }
             }
@@ -1810,7 +1810,7 @@ pub unsafe fn epoll_wait(epfd: i32, events: *mut u8, max: i32, timeout_ms: i32) 
         .collect();
     let ready = if fds.is_empty() {
         if timeout_ms != 0 && !crate::sleep_until(
-            libnode::clock_ns().saturating_add(if timeout_ms < 0 { u64::MAX / 2 } else { timeout_ms as u64 * 1_000_000 }),
+            libwrit::clock_ns().saturating_add(if timeout_ms < 0 { u64::MAX / 2 } else { timeout_ms as u64 * 1_000_000 }),
         ) {
             return -EINTR;
         }
@@ -1853,7 +1853,7 @@ pub unsafe fn epoll_wait(epfd: i32, events: *mut u8, max: i32, timeout_ms: i32) 
     written as i64
 }
 
-/// A descriptor `poll` can wait on for a NodeOS handle (`native.rs`).
+/// A descriptor `poll` can wait on for a WritOS handle (`native.rs`).
 pub fn handle_fd(handle: u32) -> i64 {
     install_at_least(Arc::new(SpinLock::new(Object::Handle(handle))), 0)
 }
@@ -1861,8 +1861,8 @@ pub fn handle_fd(handle: u32) -> i64 {
 /// Whether a handle behind a descriptor has something to say: a message, or
 /// its peer gone.
 fn handle_ready(handle: u32) -> bool {
-    let handle = core::mem::ManuallyDrop::new(libnode::Handle::from_raw(libnode::HandleValue(handle)));
-    let wanted = libnode::abi::Signals::READABLE.or(libnode::abi::Signals::PEER_CLOSED);
+    let handle = core::mem::ManuallyDrop::new(libwrit::Handle::from_raw(libwrit::HandleValue(handle)));
+    let wanted = libwrit::abi::Signals::READABLE.or(libwrit::abi::Signals::PEER_CLOSED);
     handle.wait(wanted, 1).is_ok_and(|seen| seen.0 & wanted.0 != 0)
 }
 
@@ -1893,7 +1893,7 @@ fn read_eventfd(fd: i32, out: &mut [u8]) -> i64 {
                 return -EAGAIN;
             }
         }
-        if !crate::sleep_until(libnode::clock_ns() + 1_000_000) {
+        if !crate::sleep_until(libwrit::clock_ns() + 1_000_000) {
             return -EINTR;
         }
     }
@@ -1954,7 +1954,7 @@ pub fn fallocate(fd: i32, offset: u64, len: u64) -> i64 {
     }
 }
 
-/// A whole file, by NodeOS path (for liblx's own use).
+/// A whole file, by WritOS path (for liblx's own use).
 pub(crate) fn read_file(path: &str) -> Option<Vec<u8>> {
     let node = fs_open(path).ok()?;
     let mut out = alloc::vec![0u8; node.size as usize];
@@ -2584,7 +2584,7 @@ const POLLIN: i16 = 0x1;
 /// has written (or exited), so while one is the only thing that could become
 /// ready, this serves started programs until it does or the timeout passes.
 pub unsafe fn poll(fds: *mut PollFd, count: usize, timeout_ms: i32) -> i64 {
-    let deadline = (timeout_ms >= 0).then(|| libnode::clock_ns().saturating_add(timeout_ms as u64 * 1_000_000));
+    let deadline = (timeout_ms >= 0).then(|| libwrit::clock_ns().saturating_add(timeout_ms as u64 * 1_000_000));
     loop {
         let mut waiting_on_children = false;
         let mut sockets = false;
@@ -2594,7 +2594,7 @@ pub unsafe fn poll(fds: *mut PollFd, count: usize, timeout_ms: i32) -> i64 {
         if ready != 0 || !waiting_on_children {
             return ready;
         }
-        let now = libnode::clock_ns();
+        let now = libwrit::clock_ns();
         if deadline.is_some_and(|deadline| now >= deadline) {
             return 0;
         }
@@ -2705,8 +2705,8 @@ unsafe fn poll_once(
                     } else {
                         // `poll` waits on it with the children's channels.
                         handles.push((
-                            libnode::HandleValue(*handle),
-                            libnode::abi::Signals::READABLE.or(libnode::abi::Signals::PEER_CLOSED),
+                            libwrit::HandleValue(*handle),
+                            libwrit::abi::Signals::READABLE.or(libwrit::abi::Signals::PEER_CLOSED),
                         ));
                         *waiting_on_children = true;
                     }
@@ -2781,7 +2781,7 @@ unsafe fn poll_once(
         // (Pipes a started program fills are `poll`'s to wait for.)
         if !immediate && timeout_ms > 0 && !*waiting_on_children {
             crate::sleep_until(
-                libnode::clock_ns().saturating_add(timeout_ms as u64 * 1_000_000),
+                libwrit::clock_ns().saturating_add(timeout_ms as u64 * 1_000_000),
             );
         }
         return ready;
@@ -3183,7 +3183,7 @@ pub unsafe fn unlinkat(dirfd: i32, path: *const u8) -> i64 {
     }
 }
 
-/// `FS_RENAME`: atomic on NodeFS, files and directories alike. FAT cannot
+/// `FS_RENAME`: atomic on WritFS, files and directories alike. FAT cannot
 /// rename; there a regular file is copied and the original removed, which is
 /// not atomic, and a directory cannot be moved at all.
 pub unsafe fn renameat(old_dirfd: i32, old: *const u8, new_dirfd: i32, new: *const u8) -> i64 {
@@ -3198,7 +3198,7 @@ pub unsafe fn renameat(old_dirfd: i32, old: *const u8, new_dirfd: i32, new: *con
     if old == new {
         return 0;
     }
-    // The volume renames atomically if it can (NodeFS); FAT cannot, and
+    // The volume renames atomically if it can (WritFS); FAT cannot, and
     // answers ENOSYS, and then the file is copied and the old one removed.
     match call(files(), proto::FS_RENAME, &[old.as_bytes(), b"\0", new.as_bytes()], &mut []) {
         Ok(_) => 0,
@@ -3450,10 +3450,10 @@ mod passed {
 /// duplicates of this process's handle, so both sides hold the object, as
 /// they would on Linux; a file goes as its path and offset, opened again
 /// there.
-pub(crate) fn export_entry(entry: &Entry) -> Result<(Vec<u8>, Option<libnode::Handle>), i64> {
+pub(crate) fn export_entry(entry: &Entry) -> Result<(Vec<u8>, Option<libwrit::Handle>), i64> {
     let duplicate = |raw: u32| {
-        let handle = core::mem::ManuallyDrop::new(libnode::Handle::from_raw(libnode::HandleValue(raw)));
-        handle.duplicate(nodeos_abi::Rights(u32::MAX)).ok()
+        let handle = core::mem::ManuallyDrop::new(libwrit::Handle::from_raw(libwrit::HandleValue(raw)));
+        handle.duplicate(writos_abi::Rights(u32::MAX)).ok()
     };
     let object = entry.lock();
     let (description, handle) = match &*object {
@@ -3489,7 +3489,7 @@ pub(crate) fn export_entry(entry: &Entry) -> Result<(Vec<u8>, Option<libnode::Ha
 
 /// A descriptor another process passed: the object `export_entry`
 /// described, around the handle that came with it.
-pub(crate) fn import_entry(description: &[u8], handle: Option<libnode::Handle>) -> Option<Entry> {
+pub(crate) fn import_entry(description: &[u8], handle: Option<libwrit::Handle>) -> Option<Entry> {
     let raw = handle.map(|handle| handle.into_raw().0);
     let kind = *description.first()?;
     let object = match (kind, raw) {
@@ -3528,7 +3528,7 @@ pub(crate) fn import_entry(description: &[u8], handle: Option<libnode::Handle>) 
         (_, raw) => {
             if let Some(raw) = raw {
                 // SAFETY: scalar argument; a handle nobody else will use.
-                unsafe { libnode::sys::syscall1(Syscall::CapabilityClose, raw as u64) };
+                unsafe { libwrit::sys::syscall1(Syscall::CapabilityClose, raw as u64) };
             }
             return None;
         }
@@ -3538,15 +3538,15 @@ pub(crate) fn import_entry(description: &[u8], handle: Option<libnode::Handle>) 
 
 /// A request to the filesystem service that carries a handle
 /// (`FS_BIND`, `FS_CONNECT`).
-pub(crate) fn files_call_with_handle(kind: u32, payload: &[u8], handle: libnode::Handle) -> Result<(), libnode::Error> {
+pub(crate) fn files_call_with_handle(kind: u32, payload: &[u8], handle: libwrit::Handle) -> Result<(), libwrit::Error> {
     let files = files();
     if files == 0 {
-        return Err(libnode::Error::BadHandle);
+        return Err(libwrit::Error::BadHandle);
     }
-    let channel = core::mem::ManuallyDrop::new(libnode::Channel::from_handle(libnode::Handle::from_raw(libnode::HandleValue(files))));
-    let reply = channel.call_with(libnode::Message::new(kind).with_payload(payload).with_handle(handle), 64, 0)?;
+    let channel = core::mem::ManuallyDrop::new(libwrit::Channel::from_handle(libwrit::Handle::from_raw(libwrit::HandleValue(files))));
+    let reply = channel.call_with(libwrit::Message::new(kind).with_payload(payload).with_handle(handle), 64, 0)?;
     if reply.flags.contains(MessageFlags::ERROR) {
-        return Err(proto::decode_error(&reply.payload).unwrap_or(libnode::Error::BadState));
+        return Err(proto::decode_error(&reply.payload).unwrap_or(libwrit::Error::BadState));
     }
     Ok(())
 }
@@ -3620,7 +3620,7 @@ pub unsafe fn select(nfds: i32, readfds: *mut u64, writefds: *mut u64, exceptfds
     count
 }
 
-/// The first `len` bytes of a file, by NodeOS path.
+/// The first `len` bytes of a file, by WritOS path.
 pub(crate) fn read_head(path: &str, len: usize) -> Option<Vec<u8>> {
     let node = fs_open(path).ok()?;
     let mut out = alloc::vec![0u8; len.min(node.size as usize)];

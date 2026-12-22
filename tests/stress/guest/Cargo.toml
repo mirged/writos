@@ -1,6 +1,6 @@
 [package]
 name = "stress"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 # Built as part of the userspace workspace (it needs user/.cargo/config.toml's
 # ring-3 link setup), but kept under tests/ so it never lands on the regular
@@ -14,5 +14,5 @@ test = false
 bench = false
 
 [dependencies]
-libnode = { workspace = true }
-nodeos-abi = { workspace = true }
+libwrit = { workspace = true }
+writos-abi = { workspace = true }

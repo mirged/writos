@@ -29,7 +29,7 @@ use alloc::collections::BTreeMap;
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use nodeos_abi::Error;
+use writos_abi::Error;
 
 use crate::mm::uaccess;
 use crate::obj::KernelObject;

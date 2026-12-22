@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build curl for NodeOS: upstream source, unmodified, compiled against musl with
+# Build curl for WritOS: upstream source, unmodified, compiled against musl with
 # liblx underneath and packed as build/lx/curl.nxf.
 #
 #   scripts/build-curl.sh [nxfpack]
@@ -12,7 +12,7 @@
 # *run* the programs it compiles -- so it never executes a binary on the host and
 # assumes the conservative answers for anything it cannot check. Everything it
 # does not need is switched off: no TLS, no LDAP, no zlib, no IPv6, and no
-# threaded resolver, because NodeOS has no threads yet.
+# threaded resolver, because WritOS has no threads yet.
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -51,7 +51,7 @@ if [ ! -f "$src/configure" ]; then
     # `--disable-docs` and `--disable-manual` keep the build to C compiler work:
     # no generated PDFs, no embeddable help text.
     if ! CC=$cc ./configure \
-        --host=x86_64-nodeos-linux-gnu --build=x86_64-pc-linux-gnu \
+        --host=x86_64-writos-linux-gnu --build=x86_64-pc-linux-gnu \
         --disable-shared --enable-static \
         --disable-docs --disable-manual --disable-tests --disable-ldap --disable-ldaps \
         --without-ssl --without-libpsl --without-zlib --without-brotli --without-zstd \
@@ -65,7 +65,7 @@ if [ ! -f "$src/configure" ]; then
         echo "build-curl: configure failed; see build/curl-configure.log" >&2
         exit 1
     fi
-    echo "build-curl: configured curl $version (host x86_64-nodeos-linux-gnu)"
+    echo "build-curl: configured curl $version (host x86_64-writos-linux-gnu)"
 fi
 
 cd "$src"
@@ -82,16 +82,16 @@ if ! make -C src curl >>"$root/build/curl-make.log" 2>&1; then
     exit 1
 fi
 
-# Every `syscall` instruction left in the program must belong to libnode or
-# liblx -- Rust code speaking the NodeOS ABI. One inside a C function would be
-# curl (or musl) handing the NodeOS kernel a Linux syscall number: Linux 1 is
-# `write`, NodeOS 1 is `process_create`.
+# Every `syscall` instruction left in the program must belong to libwrit or
+# liblx -- Rust code speaking the WritOS ABI. One inside a C function would be
+# curl (or musl) handing the WritOS kernel a Linux syscall number: Linux 1 is
+# `write`, WritOS 1 is `process_create`.
 cp src/curl "$out/curl"
 offenders=$(objdump -d "$out/curl" |
     awk '/^[0-9a-f]+ <.*>:$/ { fn = $2 } /\tsyscall *$/ { print fn }' |
-    sort -u | grep -vE '^<(_R|__libnode_start>|__libnode_main>|__lx_syscall>|__lx_thread_entry>|__lx_final_exit>|__lx_unmapself>|__lx_upcall>|__lx_clone_child>|__lx_enter_linux>)' || true)
+    sort -u | grep -vE '^<(_R|__libwrit_start>|__libwrit_main>|__lx_syscall>|__lx_thread_entry>|__lx_final_exit>|__lx_unmapself>|__lx_upcall>|__lx_clone_child>|__lx_enter_linux>)' || true)
 if [ -n "$offenders" ]; then
-    echo "build-curl: $out/curl issues raw syscalls outside libnode/liblx:" >&2
+    echo "build-curl: $out/curl issues raw syscalls outside libwrit/liblx:" >&2
     echo "$offenders" >&2
     exit 1
 fi

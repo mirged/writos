@@ -49,10 +49,10 @@ mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 mount -t devtmpfs devtmpfs /dev
 mkdir -p /dev/pts && mount -t devpts devpts /dev/pts
-hostname nodeos-vm
+hostname writos-vm
 export HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin TERM=linux PS1='\h:\w\$ '
 echo
-echo "Linux $(uname -r) is running as a guest of NodeOS."
+echo "Linux $(uname -r) is running as a guest of WritOS."
 echo "This is busybox; 'poweroff -f' stops the machine."
 # A test boot: report and stop.
 if grep -qw vmtest /proc/cmdline; then

@@ -1,6 +1,6 @@
 //! The NXF image loader.
 //!
-//! Loading an image is where NodeOS's two halves meet: the *format* declares
+//! Loading an image is where WritOS's two halves meet: the *format* declares
 //! what a program needs, and the *launcher* decides what it gets. This module
 //! implements the mechanical half -- validate, map, relocate -- and returns a
 //! description of what the image asked for so the launcher can answer.
@@ -13,7 +13,7 @@ use alloc::string::{String, ToString};
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use nodeos_abi::nxf::{self, Image, NxfError};
+use writos_abi::nxf::{self, Image, NxfError};
 
 use crate::arch::PAGE_SIZE;
 use crate::mm::layout::Window;

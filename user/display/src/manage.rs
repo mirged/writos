@@ -9,11 +9,11 @@
 //! grabs and focus say. See the protocol comment in `abi/src/proto.rs`.
 
 use alloc::vec::Vec;
-use libnode::abi::{
+use libwrit::abi::{
     message::MessageFlags,
     proto::{self, wm_button, wm_configure, wm_event, wm_grab, wm_notify, wm_notify_flags},
 };
-use libnode::{println, Error, Message};
+use libwrit::{println, Error, Message};
 
 use crate::{cursor, event, keyboard, mouse, Display, Surface};
 

@@ -1,6 +1,6 @@
 //! Architecture abstraction layer.
 //!
-//! NodeOS currently targets x86-64 only, but the kernel is written against
+//! WritOS currently targets x86-64 only, but the kernel is written against
 //! this module rather than against `arch::x86_64` directly so that the
 //! machine-dependent surface stays visible and small.
 

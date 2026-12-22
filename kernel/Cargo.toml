@@ -1,13 +1,13 @@
 [package]
-name = "nodeos-kernel"
-version = "0.1.1"
+name = "writos-kernel"
+version = "0.2.0"
 edition = "2021"
 
 [[bin]]
-name = "nodeos-kernel"
+name = "writos-kernel"
 path = "src/main.rs"
 test = false
 bench = false
 
 [dependencies]
-nodeos-abi = { path = "../abi" }
+writos-abi = { path = "../abi" }

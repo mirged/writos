@@ -2,7 +2,7 @@
 //!
 //! # Interrupt discipline
 //!
-//! The NodeOS kernel runs with interrupts *disabled*. Userspace runs with them
+//! The WritOS kernel runs with interrupts *disabled*. Userspace runs with them
 //! enabled; a trap or syscall enters through a gate that clears `IF`, and the
 //! kernel does not set it again until it leaves. There are exactly two
 //! exceptions, both explicit: the idle loop's `sti; hlt`, and a kernel thread
@@ -94,7 +94,7 @@ impl CpuScheduler {
 static SCHEDULERS: [CpuScheduler; MAX_CPUS] = [const { CpuScheduler::new() }; MAX_CPUS];
 static KERNEL_PROCESS: Once<Arc<Process>> = Once::new();
 static ENABLED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
-/// Whether idle CPUs other than the boot CPU stop their tick (`nodeos.tickless=off` clears it).
+/// Whether idle CPUs other than the boot CPU stop their tick (`writos.tickless=off` clears it).
 static TICKLESS: AtomicBool = AtomicBool::new(true);
 
 /// Keep every CPU's tick running, idle or not.

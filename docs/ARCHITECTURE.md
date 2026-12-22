@@ -1,6 +1,6 @@
-# NodeOS architecture
+# WritOS architecture
 
-NodeOS is a research operating system. It is not trying to be a better Unix; it
+WritOS is a research operating system. It is not trying to be a better Unix; it
 is trying to find out what an operating system looks like if you refuse the
 three assumptions Unix is built on:
 
@@ -84,7 +84,7 @@ crashes is a process that dies; its handles close, its peers observe
 `PEER_CLOSED`, and a supervisor restarts it. Nothing about that path is special
 -- it is the same mechanism as any other channel closing.
 
-The trade is real and worth stating: a filesystem read in NodeOS is a message
+The trade is real and worth stating: a filesystem read in WritOS is a message
 round trip, where in a monolithic kernel it is a function call. The bet is that
 the isolation is worth more than the microseconds, and that bulk data should
 move by shared memory object anyway (see §5).
@@ -94,7 +94,7 @@ move by shared memory object anyway (see §5).
 ## 3. Processes are built, not cloned
 
 `fork()` fuses three separate decisions: create an address space, populate it,
-and grant it authority. NodeOS separates them.
+and grant it authority. WritOS separates them.
 
 ```
 process_create(name, caps)     -> an empty protection domain, zero handles
@@ -134,7 +134,7 @@ separate ownership scheme.
 
 ### The address space is windowed
 
-Unix gives a process one flat arena. NodeOS gives every *kind* of mapping its
+Unix gives a process one flat arena. WritOS gives every *kind* of mapping its
 own multi-terabyte window:
 
 ```
@@ -295,7 +295,7 @@ Honesty about the boundary is part of the design document.
   the loader refuses them rather than writing a plausible wrong address.
 * **Signatures.** The format has a signature record and the loader has the hook;
   CRC-32 integrity checking is implemented, Ed25519 verification is not.
-* **Persistent storage.** NodeFS, the copy-on-write design below, is
+* **Persistent storage.** WritFS, the copy-on-write design below, is
   implemented and is what the disk holds (docs/FILESYSTEM.md), snapshots
   included. A separate block-device process is not done yet.
 * **Timers as objects.** `Timer` is in the object enum but has no
@@ -307,12 +307,12 @@ Honesty about the boundary is part of the design document.
   work. The boot CPU always ticks, because it services the sleeper list for
   every CPU and drives the fallback clock. Stopping that one too needs a
   timer armed for the earliest deadline. An idle 4-CPU guest under KVM uses
-  about a third of the host CPU it did. `nodeos.tickless=off` keeps every
+  about a third of the host CPU it did. `writos.tickless=off` keeps every
   tick running.
 
 ### The persistent filesystem, as designed
 
-*Implemented as NodeFS; docs/FILESYSTEM.md describes what was built and
+*Implemented as WritFS; docs/FILESYSTEM.md describes what was built and
 where it departs from this (no journal, allocation derived at mount).*
 
 A copy-on-write, journalled object store, intended to live behind the same VFS

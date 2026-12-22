@@ -2251,7 +2251,7 @@ boolean G_CheckDemoStatus (void)
 	 
     if (timingdemo) 
     { 
-        // NodeOS port: this build has no floating point at all (see
+        // WritOS port: this build has no floating point at all (see
         // user/doom/build.rs), so the frame rate is accumulated in tenths
         // and printed as two integers.
         int fps_tenths;

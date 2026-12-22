@@ -1,6 +1,6 @@
 [package]
 name = "fs"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [[bin]]
@@ -10,7 +10,7 @@ test = false
 bench = false
 
 [dependencies]
-libnode = { workspace = true }
-nodeos-abi = { workspace = true }
-# The NodeOS filesystem itself, shared with the host tool (tools/nodefs).
-nodefs = { path = "../../nodefs" }
+libwrit = { workspace = true }
+writos-abi = { workspace = true }
+# The WritOS filesystem itself, shared with the host tool (tools/writfs).
+writfs = { path = "../../writfs" }

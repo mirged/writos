@@ -1,6 +1,6 @@
-//! Linux `errno` values, and the mapping from NodeOS errors onto them.
+//! Linux `errno` values, and the mapping from WritOS errors onto them.
 
-use nodeos_abi::Error;
+use writos_abi::Error;
 
 pub const ENOENT: i64 = 2;
 pub const ENXIO: i64 = 6;
@@ -38,7 +38,7 @@ pub const ECONNREFUSED: i64 = 111;
 pub const EINPROGRESS: i64 = 115;
 pub const ENAMETOOLONG: i64 = 36;
 
-/// The `errno` a Linux program expects for a NodeOS failure.
+/// The `errno` a Linux program expects for a WritOS failure.
 pub fn from_error(error: Error) -> i64 {
     match error {
         Error::NotFound => ENOENT,

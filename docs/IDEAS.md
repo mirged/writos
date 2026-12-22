@@ -1,6 +1,6 @@
 # Ideas
 
-Every suggestion made for NodeOS on 2026-12-17, in four rounds, with what
+Every suggestion made for WritOS on 2026-12-17, in four rounds, with what
 became of each. Status as of the `feat/everything` branch:
 
 * **built** -- done and tested, with its commit;
@@ -19,7 +19,7 @@ Sizes are rough: *small* is days, *medium* a week or two, *large* weeks,
 | # | Idea | Status |
 |---|---|---|
 | 1 | Pipes (`\|`) and background jobs (`&`) in the shell, as typed pipes over channels | **existed**: buffered pipelines and `&`. Added `jobs` and `kill %N` (e833585) |
-| 2 | Rename in NodeFS, so `mv` and glibc's `rename()` are atomic | **existed** in NodeFS, the fs service and liblx. `mv` now uses it, directories included (e833585) |
+| 2 | Rename in WritFS, so `mv` and glibc's `rename()` are atomic | **existed** in WritFS, the fs service and liblx. `mv` now uses it, directories included (e833585) |
 | 3 | Fix the stale stress suite (`tests/stress/run.sh` waited for FAT, used `mcopy`) | **built** (6ae8cc9) |
 
 ### Speed (HOI4 at 4-6 fps)
@@ -56,7 +56,7 @@ Sizes are rough: *small* is days, *medium* a week or two, *large* weeks,
 
 | Idea | Status |
 |---|---|
-| Persistent capabilities stored in NodeFS (EROS/Coyotos) | open, large |
+| Persistent capabilities stored in WritFS (EROS/Coyotos) | open, large |
 | Restartable services: a supervisor restarts `fs`/`net`/`display`, clients reconnect; a test that kills `fs` mid-write | open, medium. `init` restarts nothing today |
 | Suspend to disk / process checkpointing | open, large (see round 4, orthogonal persistence) |
 | Tickless idle | open, small to medium |
@@ -88,14 +88,14 @@ Sizes are rough: *small* is days, *medium* a week or two, *large* weeks,
 | Idea | Status |
 |---|---|
 | GUI apps in the VM guest (virtio-gpu or a framebuffer as a full-screen session, like WSLg) | open, large |
-| virtio-fs: a NodeOS directory inside the Linux guest | open, medium; needs virtio-pci (docs/VM.md) |
+| virtio-fs: a WritOS directory inside the Linux guest | open, medium; needs virtio-pci (docs/VM.md) |
 
 ### Developer experience
 
 | Idea | Status |
 |---|---|
 | GDB stub in the kernel, over serial or USB, for real hardware | open, medium |
-| Build Rust programs on NodeOS (`rustc`/`cargo`) | open, huge |
+| Build Rust programs on WritOS (`rustc`/`cargo`) | open, huge |
 | Boot-time chart | **built**: log stamps and `scripts/boot-chart.py` (4f154f5). Found a clock bug (fixed) and that self-tests are ~60% of kernel boot |
 | Record and replay of scheduler decisions for flaky SMP bugs | open, medium (see round 4 for the whole-system version) |
 
@@ -116,12 +116,12 @@ Sizes are rough: *small* is days, *medium* a week or two, *large* weeks,
 | 3 | GPU acceleration: virtio-gpu with virgl (docs/HOI4.md: "the only route to a smooth map") | open, huge. Profile the load first |
 | 4 | HOI4 to playable: ALSA shim, campaign, save and load | open, medium |
 | 5 | Persistent storage on hardware: NVMe, then USB mass storage | open, medium |
-| 6 | NodeFS snapshots and rollback (`snapshot`, `rollback`, boot the previous one) | open, small to medium |
+| 6 | WritFS snapshots and rollback (`snapshot`, `rollback`, boot the previous one) | open, small to medium |
 | 7 | A capability-granting prompt in the shell; a file picker that grants one file | open, medium |
 | 8 | Networking on hardware: USB Ethernet (CDC-NCM/ECM) first | open, medium |
-| - | Quick win: `nodeos.selftest=off` boot flag | open, small |
+| - | Quick win: `writos.selftest=off` boot flag | open, small |
 | - | IOMMU (VT-d) | open, large |
-| - | Self-hosting: build NodeOS on NodeOS | open, huge |
+| - | Self-hosting: build WritOS on WritOS | open, huge |
 
 ## Round 4: ambitious and breaking
 

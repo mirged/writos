@@ -6,7 +6,7 @@
 //! on screen is a surface it draws into and commits, and every keystroke
 //! arrives as a `WM_EVENT` on the same channel.
 //!
-//! The text logic lives in two modules with no NodeOS dependencies, tested on
+//! The text logic lives in two modules with no WritOS dependencies, tested on
 //! the host (`make test-editor`): `buffer` (a document, its cursor, selection
 //! and undo history) and `highlight` (per-line syntax classes for C, Lua and
 //! shell scripts). This file is the window, the keys and the files.
@@ -27,13 +27,13 @@ use buffer::{Buffer, Pos};
 use highlight::{Class, State};
 use libdraw::terminal_font::{TerminalFont, MARGIN};
 use libdraw::{Canvas, Rgb};
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto::{self, wm_event, wm_mod};
-use libnode::abi::types::{MapFlags, MapWindow};
-use libnode::mem::{Mapping, Vmo};
-use libnode::{println, Channel, Env, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto::{self, wm_event, wm_mod};
+use libwrit::abi::types::{MapFlags, MapWindow};
+use libwrit::mem::{Mapping, Vmo};
+use libwrit::{println, Channel, Env, Error, Message};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }

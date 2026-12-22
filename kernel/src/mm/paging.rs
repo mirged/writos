@@ -2,7 +2,7 @@
 //!
 //! Page tables are always reached through the direct physical map, never
 //! through a recursive mapping. That costs one addition per level and buys
-//! two things NodeOS cares about: a kernel that can edit *any* address space
+//! two things WritOS cares about: a kernel that can edit *any* address space
 //! (not just the active one) without switching CR3, and no reserved slot in
 //! every PML4.
 

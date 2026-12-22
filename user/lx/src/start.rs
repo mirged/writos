@@ -1,7 +1,7 @@
-//! From a NodeOS bootstrap message to a Linux process entry.
+//! From a WritOS bootstrap message to a Linux process entry.
 //!
-//! The kernel starts every process at libnode's `_start` with one handle in
-//! `RDI`; libnode receives the bootstrap message and calls `__libnode_main`,
+//! The kernel starts every process at libwrit's `_start` with one handle in
+//! `RDI`; libwrit receives the bootstrap message and calls `__libwrit_main`,
 //! which liblx defines here. musl expects what Linux provides instead: `argc`,
 //! then `argv[]`, `envp[]` and the auxiliary vector laid out back to back.
 //! This module builds that block and hands it to `__libc_start_main`, which
@@ -9,7 +9,7 @@
 
 use alloc::vec::Vec;
 
-use libnode::{Env, Handle};
+use libwrit::{Env, Handle};
 
 extern "C" {
     /// The C program's entry point.
@@ -29,7 +29,7 @@ extern "C" {
     static __ehdr_start: [u8; 64];
 }
 
-/// The environment every program starts with. NodeOS has no ambient one to
+/// The environment every program starts with. WritOS has no ambient one to
 /// inherit, and the shell does not pass one yet.
 const ENVIRONMENT: &[&str] = &["PATH=/system/commands", "HOME=/home", "TERM=dumb", "LANG=C"];
 
@@ -50,7 +50,7 @@ const AT_SECURE: usize = 23;
 const AT_RANDOM: usize = 25;
 const AT_EXECFN: usize = 31;
 
-libnode::main! {
+libwrit::main! {
     fn lx_main(env: Env) -> i32 {
         start(env)
     }
@@ -68,7 +68,7 @@ fn start(mut env: Env) -> i32 {
     // The launcher puts the network channel last, and only when it granted the
     // NETWORK capability: a program the shell started with no network service
     // reachable has no socket to open.
-    let network = if env.has_capability(libnode::abi::CapClass::Network) {
+    let network = if env.has_capability(libwrit::abi::CapClass::Network) {
         session.last().map(|handle| handle.raw().0)
     } else {
         None

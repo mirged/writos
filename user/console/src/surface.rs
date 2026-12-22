@@ -9,9 +9,9 @@
 
 use libdraw::terminal_font::TerminalFont;
 use libdraw::{Canvas, Rgb, TextGrid};
-use libnode::abi::proto;
-use libnode::mem::{Mapping, Vmo};
-use libnode::{Channel, Message};
+use libwrit::abi::proto;
+use libwrit::mem::{Mapping, Vmo};
+use libwrit::{Channel, Message};
 
 /// Reply buffer for a commit acknowledgement, which carries no payload.
 pub const COMMIT_REPLY_CAPACITY: usize = 64;

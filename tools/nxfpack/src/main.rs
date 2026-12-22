@@ -1,4 +1,4 @@
-//! `nxfpack` -- turn a linked ELF into a NodeOS NXF image.
+//! `nxfpack` -- turn a linked ELF into a WritOS NXF image.
 //!
 //! The compiler and linker still speak ELF, because rewriting a code generator
 //! to emit a new container would be a poor use of anyone's time. NXF is what
@@ -18,7 +18,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use nodeos_abi::nxf;
+use writos_abi::nxf;
 
 mod elf;
 mod writer;
@@ -243,7 +243,7 @@ pub fn capability_class(name: &str) -> Option<u32> {
 fn print_usage() {
     println!(
         "\
-nxfpack -- package a linked ELF as a NodeOS NXF image
+nxfpack -- package a linked ELF as a WritOS NXF image
 
 USAGE:
     nxfpack <input.elf> [-o <output.nxf>] [options]

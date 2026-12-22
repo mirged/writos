@@ -1,8 +1,8 @@
-# Hearts of Iron IV on NodeOS
+# Hearts of Iron IV on WritOS
 
 The goal: the unmodified Linux build of Hearts of Iron IV, as Steam installs
-it, starting on NodeOS, reaching the main menu, and running a game. It is the
-most demanding Linux program anyone is likely to point at NodeOS, which is the
+it, starting on WritOS, reaching the main menu, and running a game. It is the
+most demanding Linux program anyone is likely to point at WritOS, which is the
 point: everything it needs -- glibc, dynamic linking, C++, dozens of threads,
 OpenGL, a window system, sound, gigabytes of memory and data -- is something
 the rest of the system will want too.
@@ -25,7 +25,7 @@ of Iron IV`, version 1.20.1):
 | --- | --- |
 | `hoi4`: 72 MB x86-64 PIE, interpreter `/lib64/ld-linux-x86-64.so.2` | needs **glibc** and its dynamic linker, unmodified; the musl/Alpine route of MUSL.md phase 6 does not apply |
 | `NEEDED`: `libsteam_api`, `libPDXSDK`, `libX11`, `libOpenGL`, `libGLX`, `libGLU`, `libatomic`, `libstdc++`, `libm`, `libgcc_s`, `libc` | every one must load, even the ones never used (`libX11`, `libGLX`) |
-| SDL 2.0.20 is linked in statically, with `x11` and `wayland` video backends and `pulseaudio`, `alsa` and `disk` audio | a NodeOS SDL backend cannot be dropped in; NodeOS must speak X11 or Wayland, and ALSA or Pulse, or use `disk` |
+| SDL 2.0.20 is linked in statically, with `x11` and `wayland` video backends and `pulseaudio`, `alsa` and `disk` audio | a WritOS SDL backend cannot be dropped in; WritOS must speak X11 or Wayland, and ALSA or Pulse, or use `disk` |
 | SDL loads at runtime: `libwayland-client/-egl/-cursor`, `libxkbcommon`, `libEGL`, `libasound`, `libpulse-simple`, the `libX*` family | the library set to ship; Wayland needs fewer of them than X11 |
 | `libPDXSDK.so` (13 MB): `libz`, `libstdc++` | Paradox accounts and telemetry; must tolerate being offline |
 | `libsteam_api.so`: talks to a running Steam client | replaced by the **Goldberg emulator**'s `libsteam_api.so`, built from source (the copy is owned; DLC unlockers in the directory are not used) |
@@ -44,7 +44,7 @@ CPU never finishes loading.
 ## 2. How it will run
 
 ```text
- hoi4, ld-linux, glibc, libstdc++, Mesa, ...      unmodified Linux ELF, in a NodeOS process
+ hoi4, ld-linux, glibc, libstdc++, Mesa, ...      unmodified Linux ELF, in a WritOS process
         |  syscall (Linux numbers)
         v
  kernel: not from liblx's range -> upcall         K9 on top of K7's upcall machinery
@@ -61,10 +61,10 @@ CPU never finishes loading.
 Three design choices carry the plan:
 
 **The process starts as liblx, then becomes Linux.** Nothing injects liblx
-into a binary it was not linked with. A NodeOS program, `linux` (liblx plus an
+into a binary it was not linked with. A WritOS program, `linux` (liblx plus an
 ELF loader, linked like any lx program), maps `ld-linux-x86-64.so.2` and the
 program from the disk, builds the Linux stack and auxiliary vector, registers
-its own text as the only range that may make NodeOS syscalls, and jumps to the
+its own text as the only range that may make WritOS syscalls, and jumps to the
 interpreter. From then on glibc's raw `syscall` instructions arrive as
 upcalls, and liblx answers them exactly as it answers musl's calls today. The
 shell runs an ELF by handing it to `linux`, the way Linux runs a script by its
@@ -73,7 +73,7 @@ shell runs an ELF by handing it to `linux`, the way Linux runs a script by its
 **Wayland, in process.** SDL has a Wayland backend, Mesa can render in
 software (llvmpipe) to Wayland shared-memory buffers, and a Wayland compositor
 that serves one full-screen client is a protocol encoder, a few objects and a
-copy to the framebuffer. NodeOS already gives a full-screen program the
+copy to the framebuffer. WritOS already gives a full-screen program the
 display. So the compositor is a liblx component (`wl`) that the program
 connects to through an `AF_UNIX` socket that never leaves the process, and
 `wl_shm` buffers and keymaps are `memfd`s, which are memory objects already. An
@@ -86,7 +86,7 @@ implements those over the audio service's `AUDIO_QUEUE` is much less than
 emulating ALSA's kernel interface. `SDL_AUDIODRIVER=disk` keeps the game quiet
 until then.
 
-## 3. What NodeOS has and lacks
+## 3. What WritOS has and lacks
 
 | Area | Today | Needed | Size |
 | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ until then.
 | CPUs | one; per-CPU scheduler machinery exists, APs not started | SMP: start APs, TLB shootdowns, per-CPU timers -- required, the game never loads on one CPU | L |
 | Memory | usable RAM capped at 4 GiB (boot direct map) | > 4 GiB direct map; per-process limits for ELF programs; 8-12 GiB guests | M |
 | FPU | `fxsave` (SSE) per thread | `xsave`/`xrstor`, `XCR0` with AVX: llvmpipe and glibc's string functions are several times faster with AVX2, and `qemu64` must become `-cpu host` | S |
-| Data disk | one NodeFS disk, 256 MiB default | a second, read-only disk for the 11 GB of game data, built once with `tools/nodefs`; the fs service mounting more than one | M |
+| Data disk | one WritFS disk, 256 MiB default | a second, read-only disk for the 11 GB of game data, built once with `tools/writfs`; the fs service mounting more than one | M |
 | Window system | full-screen display broker; PS/2 keyboard and mouse | Wayland compositor (`wl_compositor`, `wl_shm`, `xdg_shell`, `wl_seat`, `wl_output`, frame callbacks) | L |
 | OpenGL | none | Mesa (llvmpipe) + glvnd from Debian, EGL on Wayland | M (mostly porting) |
 | Sound | AC97 driver, `AUDIO_QUEUE` | `libasound.so.2` shim | S |
@@ -146,20 +146,20 @@ compositor they use. Every question below came back "yes, it works that
 way", so the rest of the plan stands, with SMP now a requirement. The
 original brief:
 
-On the development machine, under plain Linux, without NodeOS:
+On the development machine, under plain Linux, without WritOS:
 
 1. Build Goldberg's `libsteam_api.so` from source; run `hoi4` with it,
    without the Steam client.
 2. Run it under a minimal Wayland compositor (`cage` or headless `weston`)
    with `SDL_VIDEODRIVER=wayland`, `LIBGL_ALWAYS_SOFTWARE=1` (llvmpipe) and
-   `SDL_AUDIODRIVER=disk`. This is NodeOS's configuration, on Linux.
+   `SDL_AUDIODRIVER=disk`. This is WritOS's configuration, on Linux.
 3. Record: `strace -f -c` (the syscall census), every file opened, peak
    memory, thread count, the GL version and extensions it asks for, start-up
    time with 1, 2 and 4 CPUs (`taskset`).
 
 Proof: `docs/hoi4-census.md` with those numbers, and the main menu on
 screen. **If the game will not run under Wayland with llvmpipe here, the
-plan changes before any NodeOS work** (to an X server, or GLX through
+plan changes before any WritOS work** (to an X server, or GLX through
 `libGLX` with Mesa's Xlib software path).
 
 ### M1. Raw syscalls (MUSL.md phase 7, K9) -- done for glibc
@@ -175,7 +175,7 @@ the `LOAD` capability class), and liblx's `TCGETS` wrote musl's 60-byte
 `termios` where the kernel's is 36 bytes, which smashed glibc's stack.
 
 * Kernel: a per-process *native range*. A `syscall` instruction whose `rip`
-  is outside it is not a NodeOS syscall: the kernel diverts the thread through
+  is outside it is not a WritOS syscall: the kernel diverts the thread through
   the K7 upcall with `kind = UPCALL_SYSCALL` and the registers in the frame.
 * liblx: answer it with `__lx_syscall(rax, rdi, rsi, rdx, r10, r8, r9)`, put
   the result in the frame's `rax`, `upcall_return`.
@@ -193,7 +193,7 @@ Proof (`make test-linux`): an unmodified static glibc "hello" and a static Go
 (libstdc++, threads, an exception unwinding through `libgcc_s`), and
 Debian's own `ls`, `sort` and `sha256sum`, unmodified, with a Linux root
 copied from the host (`scripts/build-linux-root.sh`) at `/system/linux`.
-The shell runs an ELF typed by its path (`libnode::session::launch` hands
+The shell runs an ELF typed by its path (`libwrit::session::launch` hands
 it to `linux`). Not done yet: shared file mappings (libraries are private
 copies, which costs memory, not correctness), `/proc/self/maps`, and the
 calls the game's census lists for later milestones (`memfd_create`,
@@ -315,9 +315,9 @@ backend as `test-audio` does.
 ### M7. The game starts -- done
 
 The game reaches its main menu, and the menu answers the mouse.
-`scripts/build-hoi4-disk.sh` builds `build/hoi4-disk.img`, one 12 GB NodeFS
+`scripts/build-hoi4-disk.sh` builds `build/hoi4-disk.img`, one 12 GB WritFS
 disk with the system, the Linux root and the game at `/games/hoi4`. It
-takes 44 seconds. `make run-hoi4` boots NodeOS interactively at 1280x800 with
+takes 44 seconds. `make run-hoi4` boots WritOS interactively at 1280x800 with
 the game disk attached; `source /home/hoi4` starts the game on demand.
 `scripts/run-hoi4.sh` remains the automated launcher used for screenshots and
 testing. The game reaches the menu in about three minutes. What the game
@@ -342,7 +342,7 @@ needed, in the order it found them:
   the caller waited forever. The file service now answers in 60 KiB pages
   (`path\0start`), and answers with an error when a reply cannot be sent.
   Native clients still read only the first page.
-* An allocator that reuses large blocks. libnode's heap never reclaimed
+* An allocator that reuses large blocks. libwrit's heap never reclaimed
   anything over 64 KiB, so the file service ran out of memory part way
   through loading. Then every read failed, which looked like heap
   corruption and `CFileException`s in the game. The size classes now go
@@ -356,7 +356,7 @@ stack. `HOI4_CMD` runs something else in the game's place.
 The original plan:
 
 
-* The data disk: `build/hoi4.img`, built by `tools/nodefs` from the Steam
+* The data disk: `build/hoi4.img`, built by `tools/writfs` from the Steam
   directory (minus `libcef.so`, `browser/`, the launcher and the DLC
   unlockers), attached read-only as a second virtio disk and mounted at
   `/games/hoi4`.
@@ -432,7 +432,7 @@ The plan:
 
 ## 7. Order and what it buys
 
-| Milestone | Also gives NodeOS |
+| Milestone | Also gives WritOS |
 | --- | --- |
 | M1 | static Linux binaries and Go programs |
 | M2 | most Debian command-line programs, unmodified |

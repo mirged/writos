@@ -184,7 +184,7 @@ static ALLOCATOR: KernelAllocator = KernelAllocator;
 
 /// Called when an allocation fails.
 ///
-/// A kernel that cannot allocate cannot make progress, and NodeOS has no
+/// A kernel that cannot allocate cannot make progress, and WritOS has no
 /// swap and no OOM killer inside the kernel (reclaim is a userspace policy
 /// service's job). So this is fatal, loudly.
 #[cfg(not(test))]

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build kirc for NodeOS: upstream source, unmodified, compiled against musl
+# Build kirc for WritOS: upstream source, unmodified, compiled against musl
 # with liblx underneath and packed as build/lx/kirc.nxf.
 #
 #   scripts/build-kirc.sh [nxfpack]
@@ -58,16 +58,16 @@ if ! make -C "$src" CC="$cc" >"$root/build/kirc-make.log" 2>&1; then
     exit 1
 fi
 
-# Every `syscall` instruction left in the program must belong to libnode or
-# liblx -- Rust code speaking the NodeOS ABI. One inside a C function would be
-# kirc (or musl) handing the NodeOS kernel a Linux syscall number: Linux 1 is
-# `write`, NodeOS 1 is `process_create`.
+# Every `syscall` instruction left in the program must belong to libwrit or
+# liblx -- Rust code speaking the WritOS ABI. One inside a C function would be
+# kirc (or musl) handing the WritOS kernel a Linux syscall number: Linux 1 is
+# `write`, WritOS 1 is `process_create`.
 cp "$src/kirc" "$out/kirc"
 offenders=$(objdump -d "$out/kirc" |
     awk '/^[0-9a-f]+ <.*>:$/ { fn = $2 } /\tsyscall *$/ { print fn }' |
-    sort -u | grep -vE '^<(_R|__libnode_start>|__libnode_main>|__lx_syscall>|__lx_thread_entry>|__lx_final_exit>|__lx_unmapself>|__lx_upcall>|__lx_clone_child>|__lx_enter_linux>)' || true)
+    sort -u | grep -vE '^<(_R|__libwrit_start>|__libwrit_main>|__lx_syscall>|__lx_thread_entry>|__lx_final_exit>|__lx_unmapself>|__lx_upcall>|__lx_clone_child>|__lx_enter_linux>)' || true)
 if [ -n "$offenders" ]; then
-    echo "build-kirc: $out/kirc issues raw syscalls outside libnode/liblx:" >&2
+    echo "build-kirc: $out/kirc issues raw syscalls outside libwrit/liblx:" >&2
     echo "$offenders" >&2
     exit 1
 fi

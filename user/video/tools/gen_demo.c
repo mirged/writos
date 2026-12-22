@@ -1,4 +1,4 @@
-// gen_demo.c -- the NodeOS homebrew demo: an original 1-bit video and a
+// gen_demo.c -- the WritOS homebrew demo: an original 1-bit video and a
 // chiptune soundtrack, generated from nothing but this file.
 //
 //   gen_demo VIDEO.gray AUDIO.pcm
@@ -14,7 +14,7 @@
 //   bars  6-11  metaballs that swell on the kick
 //   bars 12-17  XOR moire rings
 //   bars 18-23  a dithered, lit, rotating cube over a scrolling marquee
-//   bars 24-29  Conway's Life, seeded with the word NODEOS
+//   bars 24-29  Conway's Life, seeded with the word WRITOS
 //   bars 30-31  credits, dissolving to black
 //
 // Scenes cross-dissolve through a 4x4 Bayer matrix, the 1-bit way to fade.
@@ -149,7 +149,7 @@ static void scene_intro(uint8_t *buf, double t) {
                 if (dx * dx + dy * dy < radius * radius) buf[y * W + x] = 255;
             }
         int bob = (int)(kick_pulse(t) * 6);
-        text_centered(buf, "NODEOS", H / 2 - 30 - bob, 12, 0);
+        text_centered(buf, "WRITOS", H / 2 - 30 - bob, 12, 0);
         if (t > 4 * SECONDS_PER_BAR) text_centered(buf, "VIDEO PLAYER", H / 2 + 50, 4, 0);
         if (t > 5 * SECONDS_PER_BAR) text_centered(buf, "A 1-BIT HOMEBREW DEMO", H - 30, 2, 0);
     }
@@ -261,7 +261,7 @@ static int life_gen = -1;
 
 static void life_seed(void) {
     memset(life, 0, sizeof life);
-    const char *word = "NODEOS";
+    const char *word = "WRITOS";
     int scale = 3, x0 = (LW - text_width(word, scale)) / 2, y0 = (LH - 7 * scale) / 2;
     for (int i = 0; word[i]; i++) {
         const uint8_t *g = glyph(word[i]);
@@ -311,7 +311,7 @@ static void scene_outro(uint8_t *buf, double t) {
     clear(buf, 0);
     text_centered(buf, "THANKS FOR", H / 2 - 40, 6, 255);
     text_centered(buf, "WATCHING", H / 2 + 30, 6, 255);
-    text_centered(buf, "MADE ON NODEOS", H - 24, 2, 255);
+    text_centered(buf, "MADE ON WRITOS", H - 24, 2, 255);
     // Dissolve to black through the second bar.
     double fade = (t - SECONDS_PER_BAR) / SECONDS_PER_BAR;
     if (fade > 0)

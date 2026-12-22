@@ -16,11 +16,11 @@ extern crate alloc;
 use alloc::string::String;
 use core::fmt::Write;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto;
-use libnode::{println, Channel, Env, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto;
+use libwrit::{println, Channel, Env, Error, Message};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }

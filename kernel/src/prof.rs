@@ -10,7 +10,7 @@
 
 use core::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
-use nodeos_abi::types::ProfileSample;
+use writos_abi::types::ProfileSample;
 
 use crate::arch::x86_64::trap::TrapFrame;
 

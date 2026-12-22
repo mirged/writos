@@ -19,7 +19,7 @@
 //!
 //! The driver publishes the head of the chain in the *available* ring, writes
 //! the notify register, and the device puts the head back in the *used* ring
-//! when it is done. This driver then spins on the used index, because NodeOS
+//! when it is done. This driver then spins on the used index, because WritOS
 //! has no bindable interrupt object -- see `docs/FILESYSTEM.md`. A disk
 //! request is microseconds under emulation, and the alternative would be an
 //! interrupt capability that only this one driver would ever use.
@@ -33,8 +33,8 @@
 //! second BAR. The legacy path is what QEMU presents by default and it needs
 //! neither.
 
-use libnode::device::{Device, Dma};
-use libnode::Error;
+use libwrit::device::{Device, Dma};
+use libwrit::Error;
 
 /// The device's register file is port window 0.
 const IO: u32 = 0;
@@ -346,7 +346,7 @@ impl VirtioBlk {
             // the emulated device progress, and this service has nothing else
             // to do until the sector arrives.
             if spins % 64 == 0 {
-                libnode::yield_now();
+                libwrit::yield_now();
             }
         }
 

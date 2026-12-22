@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS, compile and run a C program with `cc`, and check its output.
+# Boot WritOS, compile and run a C program with `cc`, and check its output.
 #
 # The compiler runs on the guest, reads the source from the disk, and its
 # program's output is echoed into the kernel log (prefixed `cc: |`), which is

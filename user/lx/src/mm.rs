@@ -12,12 +12,12 @@
 //! made through carried that right. The one liblx policy on top is W^X: no
 //! page is ever writable and executable at once.
 
-use nodeos_abi::types::{MapFlags, MapWindow};
-use nodeos_abi::Syscall;
+use writos_abi::types::{MapFlags, MapWindow};
+use writos_abi::Syscall;
 
 use alloc::string::String;
 use alloc::vec::Vec;
-use libnode::sync::SpinLock;
+use libwrit::sync::SpinLock;
 
 use crate::errno::*;
 
@@ -44,7 +44,7 @@ const PROT_EXEC: i32 = 0x4;
 const MAP_FIXED: i32 = 0x10;
 const MAP_ANONYMOUS: i32 = 0x20;
 
-/// The NodeOS permissions for Linux `prot`, or `EACCES` for write+execute.
+/// The WritOS permissions for Linux `prot`, or `EACCES` for write+execute.
 fn map_flags(prot: i32) -> Result<MapFlags, i64> {
     if prot & PROT_EXEC != 0 && prot & PROT_WRITE != 0 {
         return Err(EACCES);
@@ -80,8 +80,8 @@ pub unsafe fn mmap(addr: u64, len: u64, prot: i32, flags: i32, fd: i32, offset: 
         }
     }
     // SAFETY: scalar arguments.
-    let raw = unsafe { libnode::sys::syscall2(Syscall::MemoryAllocate, len, 0) };
-    let vmo = match libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall2(Syscall::MemoryAllocate, len, 0) };
+    let vmo = match libwrit::sys::status(raw) {
         Ok(value) => value as u64,
         Err(error) => return -from_error(error),
     };
@@ -105,7 +105,7 @@ pub unsafe fn mmap(addr: u64, len: u64, prot: i32, flags: i32, fd: i32, offset: 
     let map = |at: u64| {
         let encoded = map_flags.0 as u64 | ((window_for(at) as u64) << 16);
         // SAFETY: scalar arguments; the kernel validates the range and the hint.
-        libnode::sys::status(unsafe { libnode::sys::syscall6(Syscall::MemoryMap, 0, vmo, 0, len, encoded, at) })
+        libwrit::sys::status(unsafe { libwrit::sys::syscall6(Syscall::MemoryMap, 0, vmo, 0, len, encoded, at) })
     };
     let mut result = map(hint);
     // A hint without MAP_FIXED is honoured when that range is free (Go
@@ -120,7 +120,7 @@ pub unsafe fn mmap(addr: u64, len: u64, prot: i32, flags: i32, fd: i32, offset: 
                 if let Some(path) = crate::fs::file_path(fd) {
                     // LX_MAPS: code mappings, for scripts/prof-report.py.
                     if prot & PROT_EXEC != 0 && crate::MAPS.load(core::sync::atomic::Ordering::Relaxed) {
-                        libnode::println!("lx: map {base:#x} {len:#x} {offset:#x} {path}");
+                        libwrit::println!("lx: map {base:#x} {len:#x} {offset:#x} {path}");
                     }
                     FILE_MAPS.lock().push((base as u64, len, offset, path));
                 }
@@ -131,10 +131,10 @@ pub unsafe fn mmap(addr: u64, len: u64, prot: i32, flags: i32, fd: i32, offset: 
     }
 }
 
-/// The top of the user address space NodeOS maps into.
+/// The top of the user address space WritOS maps into.
 const USER_TOP: u64 = 0x0000_7fff_ffff_f000;
 
-/// The NodeOS address window a Linux address falls in: windows are the
+/// The WritOS address window a Linux address falls in: windows are the
 /// sixteen-terabyte slices of the user half (kernel `mm/layout.rs`), and a
 /// fixed mapping has to name the one it lands in. No address means the
 /// heap window, where liblx's own mappings go.
@@ -157,8 +157,8 @@ pub fn munmap(addr: u64, len: u64) -> i64 {
         return -EINVAL;
     }
     // SAFETY: scalar arguments; pages that are not mapped are ignored.
-    let raw = unsafe { libnode::sys::syscall3(Syscall::MemoryUnmapRange, 0, addr, len) };
-    match libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall3(Syscall::MemoryUnmapRange, 0, addr, len) };
+    match libwrit::sys::status(raw) {
         Ok(_) => 0,
         Err(error) => -from_error(error),
     }
@@ -193,8 +193,8 @@ pub fn madvise(addr: u64, len: u64, advice: i32) -> i64 {
         if from > cursor {
             let stop = from.min(end);
             // SAFETY: scalar arguments; the kernel checks the range.
-            let raw = unsafe { libnode::sys::syscall3(Syscall::MemoryDiscard, 0, cursor, stop - cursor) };
-            if let Err(error) = libnode::sys::status(raw) {
+            let raw = unsafe { libwrit::sys::syscall3(Syscall::MemoryDiscard, 0, cursor, stop - cursor) };
+            if let Err(error) = libwrit::sys::status(raw) {
                 return -from_error(error);
             }
         }
@@ -215,11 +215,11 @@ pub fn mprotect(addr: u64, len: u64, prot: i32) -> i64 {
         Err(errno) => return -errno,
     };
     // SAFETY: scalar arguments.
-    let raw = unsafe { libnode::sys::syscall4(Syscall::MemoryProtectRange, 0, addr, len, flags.0 as u64) };
-    match libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall4(Syscall::MemoryProtectRange, 0, addr, len, flags.0 as u64) };
+    match libwrit::sys::status(raw) {
         Ok(_) => 0,
         // Linux: part of the range is not mapped.
-        Err(nodeos_abi::Error::NotFound) => -ENOMEM,
+        Err(writos_abi::Error::NotFound) => -ENOMEM,
         Err(error) => -from_error(error),
     }
 }
@@ -231,5 +231,5 @@ pub fn forget(_base: u64, _len: u64) {}
 
 fn close(handle: u64) {
     // SAFETY: scalar argument.
-    unsafe { libnode::sys::syscall1(Syscall::CapabilityClose, handle) };
+    unsafe { libwrit::sys::syscall1(Syscall::CapabilityClose, handle) };
 }

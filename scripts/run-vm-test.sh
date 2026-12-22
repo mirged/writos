@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS under KVM, run `vm` at its shell, and check that a Linux kernel
+# Boot WritOS under KVM, run `vm` at its shell, and check that a Linux kernel
 # came up as a guest and ran its init: busybox reporting on the machine it
 # finds itself in, then powering off (scripts/build-vm-initrd.sh, `vmtest` on
 # the kernel command line). The monitor mirrors every line the guest prints
@@ -44,12 +44,12 @@ if ! wait_for_log "command complete: vm" 120; then
     exit 1
 fi
 expect_in "] Linux version"
-expect_in "is running as a guest of NodeOS."
+expect_in "is running as a guest of WritOS."
 expect "vmtest: uname Linux x86_64"
 expect "vmtest: cpus 1"
 expect "vmtest: sum 42"
 expect "Kernel:"
-expect "CPU: NodeOS Virtual Core"
+expect "CPU: WritOS Virtual Core"
 expect "vmtest: fastfetch ok"
 expect "vmtest: slept"
 if plain_log | grep -F "${EXPECT_PREFIX}" | grep -E "WARNING:|BUG:|Call Trace" >/dev/null; then
@@ -58,7 +58,7 @@ if plain_log | grep -F "${EXPECT_PREFIX}" | grep -E "WARNING:|BUG:|Call Trace" >
     fail=1
 fi
 
-# Interactive: the NodeOS console's keys reach the guest's serial port,
+# Interactive: the WritOS console's keys reach the guest's serial port,
 # and busybox's shell answers.
 wait_for_count() {
     local pattern="$1" count="$2" seconds="$3" waited=0
@@ -72,7 +72,7 @@ wait_for_count() {
 type_line "vm"
 # The prompt has no newline, so it never reaches the log: wait for init's
 # banner, then give the shell a moment.
-if ! wait_for_count "is running as a guest of NodeOS" 2 90; then
+if ! wait_for_count "is running as a guest of WritOS" 2 90; then
     echo "${NAME}: FAIL -- the second guest did not reach its shell" >&2
     fail=1
 fi

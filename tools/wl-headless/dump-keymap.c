@@ -1,6 +1,6 @@
 /* Write the default xkb keymap (evdev rules, us layout) as text: the keymap
  * liblx's compositor hands Wayland clients (scripts/build-linux-root.sh
- * installs it as /system/linux/usr/share/nodeos/keymap.xkb).
+ * installs it as /system/linux/usr/share/writos/keymap.xkb).
  *
  *   dump-keymap > keymap.xkb */
 #include <stdio.h>

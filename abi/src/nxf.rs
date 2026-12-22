@@ -1,4 +1,4 @@
-//! # NXF: the NodeOS eXecutable Format
+//! # NXF: the WritOS eXecutable Format
 //!
 //! ELF is a linker's format that an operating system was later taught to load.
 //! Everything a *loader* needs is inferred: which segments are really code,
@@ -57,7 +57,7 @@ pub const MAGIC: [u8; 4] = *b"NXF\0";
 pub const VERSION: u16 = 1;
 /// Architecture value for x86-64.
 pub const ARCH_X86_64: u16 = 1;
-/// Current NodeOS ABI version. An image built against a different one is
+/// Current WritOS ABI version. An image built against a different one is
 /// refused rather than tolerated.
 pub const ABI_VERSION: u16 = 1;
 /// Size of [`Header`].
@@ -137,7 +137,7 @@ pub struct Header {
     pub header_size: u16,
     /// Target architecture.
     pub arch: u16,
-    /// NodeOS ABI version this image was built against.
+    /// WritOS ABI version this image was built against.
     pub abi_version: u16,
     /// See [`image_flags`].
     pub flags: u32,

@@ -166,9 +166,9 @@ impl TxToken for TxFrame<'_> {
                 break;
             }
             if attempt == 63 {
-                libnode::println!("net: transmit ring is stuck; dropping a frame");
+                libwrit::println!("net: transmit ring is stuck; dropping a frame");
             }
-            libnode::yield_now();
+            libwrit::yield_now();
         }
         result
     }
@@ -367,7 +367,7 @@ impl Stack {
                 .unwrap_or(FALLBACK.dns);
             self.set_addresses(address, prefix_length, gateway, dns);
             self.configured = true;
-            libnode::println!(
+            libwrit::println!(
                 "net: DHCP {}.{}.{}.{}/{} via {}.{}.{}.{}, dns {}.{}.{}.{}",
                 address[0], address[1], address[2], address[3], prefix_length,
                 gateway[0], gateway[1], gateway[2], gateway[3],
@@ -390,7 +390,7 @@ impl Stack {
             let dns = FALLBACK.dns;
             self.set_addresses(address, prefix_length, gateway, dns);
             self.configured = true;
-            libnode::println!(
+            libwrit::println!(
                 "net: no DHCP answer; using {}.{}.{}.{}/{} via {}.{}.{}.{}, dns {}.{}.{}.{}",
                 address[0], address[1], address[2], address[3], prefix_length,
                 gateway[0], gateway[1], gateway[2], gateway[3],

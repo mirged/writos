@@ -1,7 +1,7 @@
 //! The hypervisor: guests and virtual CPUs under Intel VMX.
 //!
 //! This is the WSL2 arrangement: a whole Linux kernel runs as a guest, and
-//! NodeOS is its hypervisor. The kernel half is deliberately the KVM shape
+//! WritOS is its hypervisor. The kernel half is deliberately the KVM shape
 //! and nothing more:
 //!
 //! * a [`Guest`] is a guest physical address space, built (in extended page
@@ -34,8 +34,8 @@ use core::arch::{asm, global_asm};
 use core::cell::UnsafeCell;
 use core::sync::atomic::{AtomicBool, Ordering};
 
-use nodeos_abi::types::{vcpu_exit, GuestRegs, GuestSegment, VcpuRun, VcpuState, VCPU_INJECT_VALID};
-use nodeos_abi::Error;
+use writos_abi::types::{vcpu_exit, GuestRegs, GuestSegment, VcpuRun, VcpuState, VCPU_INJECT_VALID};
+use writos_abi::Error;
 
 use crate::arch::x86_64::{cpu, percpu};
 use crate::mm::phys::{self, Pfn};

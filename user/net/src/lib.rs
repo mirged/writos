@@ -30,11 +30,11 @@ use alloc::vec::Vec;
 use core::ptr::{copy_nonoverlapping, read_volatile, write_volatile};
 use core::sync::atomic::{fence, Ordering};
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::types::{device_kind, MapFlags};
-use libnode::device::{Device, Dma};
-use libnode::mem::Mapping;
-use libnode::{Channel, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::types::{device_kind, MapFlags};
+use libwrit::device::{Device, Dma};
+use libwrit::mem::Mapping;
+use libwrit::{Channel, Error, Message};
 
 pub use stack::{ClientConfig, Id};
 

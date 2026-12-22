@@ -81,7 +81,7 @@ pub struct MessageHeader {
 
 /// The first message every process receives on its bootstrap channel.
 ///
-/// A NodeOS process starts with exactly one handle: the bootstrap channel, in
+/// A WritOS process starts with exactly one handle: the bootstrap channel, in
 /// `RDI`. Everything else -- its own process handle, its address space, its
 /// namespace, the services it was granted -- arrives in this message. There is
 /// no ambient way to obtain any of them, which is what makes "what can this

@@ -13,12 +13,12 @@
 //!
 //! *Matching the Rust half.* `-mno-red-zone`, `-fno-pic` and
 //! `-mcmodel=small` mirror the rustflags in `user/.cargo/config.toml`. The red
-//! zone is the load-bearing one: NodeOS lands interrupts on the kernel stack
+//! zone is the load-bearing one: WritOS lands interrupts on the kernel stack
 //! of the interrupted thread, and a leaf function that keeps live data below
 //! its own stack pointer would have it overwritten.
 //!
 //! *No floating point.* `-mgeneral-regs-only` forbids SSE and x87 outright.
-//! This is not an optimisation. NodeOS's context switch saves general-purpose
+//! This is not an optimisation. WritOS's context switch saves general-purpose
 //! registers and nothing else -- there is no FXSAVE anywhere in the kernel --
 //! so a userspace program with live floating-point state across a preemption
 //! would be corrupted by whatever ran next. Doom is fixed-point throughout,
@@ -44,7 +44,7 @@ const DOOM_SOURCES: &[&str] = &[
     "r_things", "sha1", "sounds", "statdump", "st_lib", "st_stuff", "s_sound",
     "tables", "v_video", "wi_stuff", "w_checksum", "w_file", "w_main", "w_wad",
     "z_zone", "w_file_stdc", "i_input", "i_video", "doomgeneric", "dummy",
-    "doomgeneric_nodeos", "i_nodeossound",
+    "doomgeneric_writos", "i_writossound",
 ];
 
 /// The mini-libc.
@@ -127,10 +127,10 @@ fn compile(cc: &str, source: &Path, object: &Path, gcc_include: &str, root: &Pat
             "-DDOOMGENERIC_RESY=200",
             "-DNORMALUNIX",
             // Marks this port's divergences inside the Doom sources.
-            "-D__NODEOS__",
-            // Turns on csrc/i_nodeossound.c and its registration in i_sound.c.
+            "-D__WRITOS__",
+            // Turns on csrc/i_writossound.c and its registration in i_sound.c.
             // Deliberately not FEATURE_SOUND -- see the comment there.
-            "-D__NODEOS_SOUND__",
+            "-D__WRITOS_SOUND__",
             // Doom's own warnings are not this port's business to fix; the
             // ones that would indicate a porting mistake are kept.
             "-Wall",

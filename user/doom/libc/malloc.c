@@ -11,7 +11,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#include "nodeos_platform.h"
+#include "writos_platform.h"
 
 #define ALIGN       16
 #define CHUNK_BYTES (1u << 20) /* how much to ask the kernel for at a time */

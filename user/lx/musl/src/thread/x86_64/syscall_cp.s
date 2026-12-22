@@ -1,10 +1,10 @@
-/* NodeOS: a cancellable syscall, through liblx.
+/* WritOS: a cancellable syscall, through liblx.
  *
  * __syscall_cp_asm(&cancel, nr, u, v, w, x, y, z) becomes
  * __lx_syscall(nr, u, v, w, x, y, z). The cancellation check stays: a
  * pending cancel still jumps to __cancel before the call. The __cp_begin /
  * __cp_end range is kept for pthread_cancel's benefit, though nothing on
- * NodeOS can interrupt a thread inside it yet. */
+ * WritOS can interrupt a thread inside it yet. */
 .text
 .global __cp_begin
 .hidden __cp_begin

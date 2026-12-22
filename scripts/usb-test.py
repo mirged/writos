@@ -96,7 +96,7 @@ def lit_pixels(path):
 def main():
     command = shlex.split(sys.argv[1])
     failures = []
-    with tempfile.TemporaryDirectory(prefix="nodeos-usb-") as temp:
+    with tempfile.TemporaryDirectory(prefix="writos-usb-") as temp:
         qmp = Path(temp) / "qmp.sock"
         with (BUILD / "usb-qemu.log").open("wb") as errors:
             proc = subprocess.Popen(
@@ -109,7 +109,7 @@ def main():
                 checks = [
                     ("nodeboot saw both GPUs", "2 display output(s):", 60),
                     ("nodeboot picked the second GPU", "(external)", 10),
-                    ("the kernel started", "NodeOS", 60),
+                    ("the kernel started", "WritOS", 60),
                     ("the disk image is served from RAM", "fs: disk image in RAM", 60),
                     ("the USB keyboard was found", "keyboard attached", 30),
                     ("the USB hub was found", "hub with", 30),

@@ -1,7 +1,7 @@
 /* String functions.
  *
  * memcpy, memmove, memset, memcmp and strlen are deliberately absent: every
- * NodeOS program already links libnode's versions of them (libnode/src/rt.rs
+ * WritOS program already links libwrit's versions of them (libwrit/src/rt.rs
  * exists because the compiler emits calls to those names and there is no
  * libc), and a stable toolchain has no weak linkage, so defining them again
  * here would be a link error rather than an override.

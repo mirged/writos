@@ -28,16 +28,16 @@
 //! working directory (as `PWD`). Descriptors 0 to 2 cross as a console
 //! channel: the real console when they are the console, or one this process
 //! serves when they are pipes, files or `/dev/null` (`relay.rs`). Other
-//! descriptors do not cross: a NodeOS process has no way yet to hand another
+//! descriptors do not cross: a WritOS process has no way yet to hand another
 //! one an open file.
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use libnode::abi::Signals;
-use libnode::process::Process;
-use libnode::sync::SpinLock;
-use libnode::{Channel, Handle, HandleValue};
+use libwrit::abi::Signals;
+use libwrit::process::Process;
+use libwrit::sync::SpinLock;
+use libwrit::{Channel, Handle, HandleValue};
 
 use crate::errno::*;
 
@@ -60,7 +60,7 @@ struct Child {
     pid: i32,
     /// Running, until `wait4` reaps it.
     process: Option<Process>,
-    /// Set when it is known to have ended: the raw NodeOS exit code.
+    /// Set when it is known to have ended: the raw WritOS exit code.
     code: Option<i64>,
 }
 
@@ -292,7 +292,7 @@ fn start(path: &str, argv: &[String], envp: &[String]) -> Result<i32, i64> {
     } else {
         (None, None)
     };
-    let launched = libnode::session::launch(
+    let launched = libwrit::session::launch(
         handed.as_ref().unwrap_or(&console),
         &files,
         display.as_deref(),
@@ -310,8 +310,8 @@ fn start(path: &str, argv: &[String], envp: &[String]) -> Result<i32, i64> {
     }
     let process = launched
     .map_err(|error| match error {
-        libnode::Error::InvalidArgument => ENOEXEC,
-        libnode::Error::LimitExceeded => E2BIG,
+        libwrit::Error::InvalidArgument => ENOEXEC,
+        libwrit::Error::LimitExceeded => E2BIG,
         other => from_error(other),
     })?;
     let pid = new_pid();
@@ -372,7 +372,7 @@ pub unsafe fn execve(path: *const u8, argv: *const *const u8, envp: *const *cons
     crate::exit((status >> 8) & 0xff)
 }
 
-/// The Linux wait status for a NodeOS exit code: a fault ends a process with
+/// The Linux wait status for a WritOS exit code: a fault ends a process with
 /// a negative code (-11 for a page fault), which reads as that signal.
 fn wait_status(code: i64) -> i32 {
     if code < 0 {
@@ -428,9 +428,9 @@ pub unsafe fn wait4(pid: i32, status: *mut i32, options: i32, rusage: *mut u8) -
         crate::relay::pump();
         let mut items: Vec<(HandleValue, Signals)> = handles.iter().map(|handle| (*handle, Signals::PROCESS_TERMINATED)).collect();
         items.extend(crate::relay::wait_items());
-        match libnode::wait::wait_any(&items, 0) {
+        match libwrit::wait::wait_any(&items, 0) {
             Ok(_) => {}
-            Err(libnode::Error::Interrupted) => return -EINTR,
+            Err(libwrit::Error::Interrupted) => return -EINTR,
             Err(_) => return -EIO,
         }
         crate::relay::pump();
@@ -440,7 +440,7 @@ pub unsafe fn wait4(pid: i32, status: *mut i32, options: i32, rusage: *mut u8) -
 /// `kill(pid, signal)` for a child this process started. `SIGKILL` ends it
 /// in the kernel (`process_kill`); any other signal interrupts it
 /// (`process_interrupt`), so a Linux child runs its handler or takes the
-/// default action, and a NodeOS program, which has no handlers, ends.
+/// default action, and a WritOS program, which has no handlers, ends.
 /// `wait4` then reports it as killed by that signal.
 pub fn kill(pid: i32, signal: i32) -> i64 {
     let children = CHILDREN.lock();
@@ -457,15 +457,15 @@ pub fn kill(pid: i32, signal: i32) -> i64 {
     // this process created the child.
     let raw = unsafe {
         if signal == crate::signal::SIGKILL {
-            libnode::sys::syscall2(nodeos_abi::Syscall::ProcessKill, handle, (-(signal as i64)) as u64)
+            libwrit::sys::syscall2(writos_abi::Syscall::ProcessKill, handle, (-(signal as i64)) as u64)
         } else {
-            libnode::sys::syscall2(nodeos_abi::Syscall::ProcessInterrupt, handle, 1u64 << signal)
+            libwrit::sys::syscall2(writos_abi::Syscall::ProcessInterrupt, handle, 1u64 << signal)
         }
     };
-    match libnode::sys::status(raw) {
+    match libwrit::sys::status(raw) {
         Ok(_) => 0,
         // It ended on its own in the meantime.
-        Err(libnode::Error::BadState) => 0,
+        Err(libwrit::Error::BadState) => 0,
         Err(error) => -from_error(error),
     }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS and use `netprobe` -- the network service's smoke test -- to prove
+# Boot WritOS and use `netprobe` -- the network service's smoke test -- to prove
 # the stack works end to end: DHCP or the QEMU fallback address, a TCP
 # connection to a real HTTP server, a full response, and a DNS lookup for a
 # name on the internet.

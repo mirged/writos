@@ -843,10 +843,10 @@ void V_ScreenShot(char *format)
 #define MOUSE_SPEED_BOX_WIDTH  120
 #define MOUSE_SPEED_BOX_HEIGHT 9
 
-/* NodeOS has no pointing device, so the -testcontrols speedometer has
+/* WritOS has no pointing device, so the -testcontrols speedometer has
    nothing to measure -- and it is the one place in the tree that does real
    floating-point arithmetic, which this build has no registers for. */
-#ifdef __NODEOS__
+#ifdef __WRITOS__
 
 void V_DrawMouseSpeedBox(int speed)
 {
@@ -942,5 +942,5 @@ void V_DrawMouseSpeedBox(int speed)
                  MOUSE_SPEED_BOX_HEIGHT - 2, red);
 }
 
-#endif /* __NODEOS__ */
+#endif /* __WRITOS__ */
 

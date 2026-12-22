@@ -1,6 +1,6 @@
 /* Streams, over a filesystem that fits in this file.
  *
- * NodeOS has no filesystem service wired to this process, and Doom only ever
+ * WritOS has no filesystem service wired to this process, and Doom only ever
  * needs three kinds of stream, so all three live here:
  *
  *   LOG   stdout/stderr, line-buffered into the kernel debug log.
@@ -24,7 +24,7 @@
 #include <errno.h>
 #include <stdarg.h>
 
-#include "nodeos_platform.h"
+#include "writos_platform.h"
 
 int errno;
 
@@ -93,7 +93,7 @@ static void log_flush(FILE *f)
 }
 
 /* The one place that writes a byte to a stream; printf.c calls it too. */
-void __nodeos_stream_putc(FILE *f, char c)
+void __writos_stream_putc(FILE *f, char c)
 {
     if (f == NULL)
     {
@@ -340,7 +340,7 @@ size_t fwrite(const void *ptr, size_t size, size_t count, FILE *f)
         const char *bytes = ptr;
         for (size_t i = 0; i < want; i++)
         {
-            __nodeos_stream_putc(f, bytes[i]);
+            __writos_stream_putc(f, bytes[i]);
         }
         return count;
     }
@@ -457,7 +457,7 @@ char *fgets(char *buf, int size, FILE *f)
 int fputc(int c, FILE *f)
 {
     char byte = (char)c;
-    __nodeos_stream_putc(f, byte);
+    __writos_stream_putc(f, byte);
     return c;
 }
 
@@ -465,7 +465,7 @@ int fputs(const char *s, FILE *f)
 {
     while (*s)
     {
-        __nodeos_stream_putc(f, *s++);
+        __writos_stream_putc(f, *s++);
     }
     return 0;
 }
@@ -484,13 +484,13 @@ int ungetc(int c, FILE *f)
 int puts(const char *s)
 {
     fputs(s, stdout);
-    __nodeos_stream_putc(stdout, '\n');
+    __writos_stream_putc(stdout, '\n');
     return 0;
 }
 
 int putchar(int c)
 {
-    __nodeos_stream_putc(stdout, (char)c);
+    __writos_stream_putc(stdout, (char)c);
     return c;
 }
 

@@ -29,9 +29,9 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto;
-use libnode::{println, Channel, Env, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto;
+use libwrit::{println, Channel, Env, Error, Message};
 use net::{socket_kind, status, Received, SocketClient};
 
 const DEFAULT_PORT: u16 = 80;
@@ -43,7 +43,7 @@ const MAX_FILE: u64 = 16 * 1024 * 1024;
 /// How long a client gets to send its request.
 const REQUEST_TIMEOUT_MS: u32 = 5_000;
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -197,7 +197,7 @@ fn respond(client: &SocketClient, connection: u32, code: u16, kind: &str, body: 
         _ => "Internal Server Error",
     };
     let header = format!(
-        "HTTP/1.0 {code} {reason}\r\nServer: NodeOS httpd\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "HTTP/1.0 {code} {reason}\r\nServer: WritOS httpd\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
         body.len()
     );
     send_all(client, connection, header.as_bytes());

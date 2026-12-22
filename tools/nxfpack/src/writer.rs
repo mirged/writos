@@ -1,6 +1,6 @@
 //! Emit the NXF container.
 
-use nodeos_abi::nxf;
+use writos_abi::nxf;
 
 use crate::elf::Elf;
 use crate::{capability_class, Options};

@@ -8,7 +8,7 @@
 //! manager) can inspect and decide. Until IPC exists (stage 5) the fallback is
 //! to terminate the thread.
 //!
-//! An exception in *kernel* mode is a bug. NodeOS panics: there is no
+//! An exception in *kernel* mode is a bug. WritOS panics: there is no
 //! meaningful recovery from a broken kernel invariant, and pretending
 //! otherwise turns one bug into a security hole. The two exceptions to that
 //! rule are the fault-tolerant user-memory accessors (see `mm::uaccess`),

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS and drive the video player: open the list, then play the
+# Boot WritOS and drive the video player: open the list, then play the
 # homebrew demo with its controls, statistics and help up, pause it, and quit.
 #
 # The soundtrack goes through QEMU's `wav` backend, so "is there sound?" means

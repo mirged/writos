@@ -12,8 +12,8 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use libnode::abi::proto;
-use libnode::{Channel, Message};
+use libwrit::abi::proto;
+use libwrit::{Channel, Message};
 
 /// Command words, for completion at the start of a line.
 const COMMANDS: &[&str] = &[

@@ -1,4 +1,4 @@
-# Debian's bash on NodeOS: fork, pipes and wait (make test-linux).
+# Debian's bash on WritOS: fork, pipes and wait (make test-linux).
 # Every check prints one line the test script expects.
 echo "fork-test: subst=$(echo inner)"
 echo "fork-test: pipe=$(printf 'b\na\n' | /usr/bin/sort | /usr/bin/tr '\n' ,)"

@@ -264,9 +264,9 @@ void I_Quit (void)
 #endif
 }
 
-/* NodeOS has no shell to run zenity in, and no zenity. __NODEOS__ marks
+/* WritOS has no shell to run zenity in, and no zenity. __WRITOS__ marks
    every place this port diverges from doomgeneric; grep for it. */
-#if !defined(_WIN32) && !defined(__MACOSX__) && !defined(__DJGPP__) && !defined(__NODEOS__)
+#if !defined(_WIN32) && !defined(__MACOSX__) && !defined(__DJGPP__) && !defined(__WRITOS__)
 #define ZENITY_BINARY "/usr/bin/zenity"
 
 // returns non-zero if zenity is available
@@ -450,9 +450,9 @@ void I_Error (char *error, ...)
                                         message,
                                         NULL);
     }
-#elif defined(__DJGPP__) || defined(__NODEOS__)
+#elif defined(__DJGPP__) || defined(__WRITOS__)
     {
-        /* NodeOS: the kernel log is the only place an error can go, and
+        /* WritOS: the kernel log is the only place an error can go, and
            I_Error has already written the message there. */
         printf("%s\n", msgbuf);
         exit(-1);

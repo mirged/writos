@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Boot NodeOS and run the Linux programs built against musl: C test programs
+# Boot WritOS and run the Linux programs built against musl: C test programs
 # (stdio, posix_spawn, pthreads), Lua 5.4 (github.com/lua/lua) running a
 # script from the disk, and -- when the Rust musl target is installed -- a
 # Rust program using the standard library's threads, sync, time, fs and
 # process APIs.
 #
-# Both are ordinary C, compiled with scripts/lx-cc against the NodeOS musl
+# Both are ordinary C, compiled with scripts/lx-cc against the WritOS musl
 # sysroot. liblx mirrors everything they write to stdout into the kernel log,
 # prefixed `lx: |`, which is what this script greps. Getting the expected lines
 # means the whole path worked: the shell launched an NXF packed from a static
@@ -42,7 +42,7 @@ if ! wait_for_exit 1 60; then
     plain_log | grep -E "lx:|run:|panic|fault|exception" | tail -20 >&2
     exit 1
 fi
-expect "hello from musl on NodeOS"
+expect "hello from musl on WritOS"
 expect "argc=1 argv[0]=/system/commands/hello.nxf"
 expect "float: 3.142 3e-05"
 expect "malloc: ok"
@@ -106,7 +106,7 @@ if ! wait_for_exit 7 120; then
     plain_log | grep -E "lx:|run:|panic|fault|exception" | tail -20 >&2
     exit 1
 fi
-expect "hello from Lua 5.4 on NodeOS"
+expect "hello from Lua 5.4 on WritOS"
 expect "fib(20) = 6765"
 expect "pi ~ 3.141593, sqrt(2) = 1.4142, 2^0.5 = 1.41421"
 expect "int division: 7 // 2 = 3, float: 3.5"
@@ -147,7 +147,7 @@ if [[ -f "${ROOT}/build/lx/stdtest.nxf" ]]; then
         plain_log | grep -E "lx:|run:|panic|fault|exception" | tail -30 >&2
         exit 1
     fi
-    expect "rust: hello from Rust std on NodeOS"
+    expect "rust: hello from Rust std on WritOS"
     expect "collections: the=3 distinct=9"
     expect "time: wall clock after 2024: true"
     expect "fs: read back \"written by std::fs\", 19 bytes"

@@ -1,6 +1,6 @@
-# NodeOS on a real machine
+# WritOS on a real machine
 
-NodeOS was written against QEMU. This is what it takes to boot it on a real
+WritOS was written against QEMU. This is what it takes to boot it on a real
 PC from a USB stick, what works there, and what does not yet. The machine it
 was prepared for is an HP Victus 15-fa1 (Intel i5-13500H with Iris Xe, an RTX
 4050 Laptop GPU, HDMI wired to the RTX), but nothing here is specific to it.
@@ -8,9 +8,9 @@ was prepared for is an HP Victus 15-fa1 (Intel i5-13500H with Iris Xe, an RTX
 ## Booting it
 
 ```sh
-make usb                      # build/nodeos-usb.img, about 320 MB
+make usb                      # build/writos-usb.img, about 320 MB
 lsblk                         # find the stick: /dev/sdX, NOT your disk
-sudo dd if=build/nodeos-usb.img of=/dev/sdX bs=4M conv=fsync status=progress
+sudo dd if=build/writos-usb.img of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
 Then, on the machine:
@@ -23,7 +23,7 @@ Then, on the machine:
 3. Boot from the stick (HP: F9 at power-on for the boot menu; pick the USB
    drive, "UEFI" if it is listed twice).
 4. The built-in screen shows `nodeboot` for three seconds. Then the HDMI
-   monitor shows GRUB's menu, and after five seconds (or Enter) NodeOS.
+   monitor shows GRUB's menu, and after five seconds (or Enter) WritOS.
 
 Loading takes a little while: GRUB reads the whole 256 MiB disk image off
 the stick before the kernel starts.
@@ -34,7 +34,7 @@ On most laptops with two GPUs the built-in screen is wired to the integrated
 GPU and the HDMI port to the discrete one. The firmware starts only the
 integrated GPU's display driver (its *GOP*), GRUB uses the first GOP it
 finds, and the kernel draws into whatever framebuffer GRUB leaves -- so the
-HDMI monitor would stay dark. NodeOS has no GPU drivers; the only thing that
+HDMI monitor would stay dark. WritOS has no GPU drivers; the only thing that
 can light that port before the kernel runs is the discrete GPU's own UEFI
 driver.
 
@@ -48,10 +48,10 @@ So the stick boots `nodeboot` (`tools/nodeboot`) first, as
    with an EDID;
 4. picks the external monitor's GOP and disconnects every other GPU's, so
    GRUB can only find that one;
-5. writes what it saw to `\EFI\NODEOS\NODEBOOT.LOG` on the stick, and starts
+5. writes what it saw to `\EFI\WRITOS\NODEBOOT.LOG` on the stick, and starts
    GRUB.
 
-The choice is `\EFI\NODEOS\DISPLAY.CFG` on the stick:
+The choice is `\EFI\WRITOS\DISPLAY.CFG` on the stick:
 
 | Setting | Meaning |
 | --- | --- |
@@ -63,7 +63,7 @@ During the three-second countdown, **E** and **I** choose for one boot.
 
 **If the HDMI monitor stays dark**, boot once more with **I** pressed (the
 built-in screen will work), then mount the stick on another computer and
-read `EFI/NODEOS/NODEBOOT.LOG`. It lists every display output the firmware
+read `EFI/WRITOS/NODEBOOT.LOG`. It lists every display output the firmware
 offered. If the discrete GPU is not in it, the firmware never gave it a
 driver: look for a *MUX* or *discrete graphics* switch in the firmware setup
 (some HP models have one), which puts both screens on the discrete GPU.
@@ -80,7 +80,7 @@ is handed to it. It takes the controller over from the firmware, enumerates
 what is plugged in -- directly or behind USB 2.0 hubs, including the USB 2.0
 half of a USB 3 hub -- and drives keyboards and mice through the HID boot
 protocol, which nearly every keyboard and mouse supports. Plugging and
-unplugging while NodeOS runs works.
+unplugging while WritOS runs works.
 
 Reports are translated into the PS/2 byte streams the display broker already
 reads (set 1 scancodes, three-byte mouse packets) and queued on the same
@@ -115,18 +115,18 @@ QEMU is forgiving in ways laptops are not. What changed:
   the whole session.
 * **x2APIC.** Firmware may hand over with the local APIC in x2APIC mode,
   where its MMIO page is no longer the APIC. The kernel follows the
-  firmware's choice, and reads x2APIC entries in the MADT. `nodeos.x2apic`
+  firmware's choice, and reads x2APIC entries in the MADT. `writos.x2apic`
   switches to it in QEMU, to test that path.
 * **A gated PIT.** Intel firmware can clock-gate the 8254, and then the TSC
   calibration waited for minutes and measured nonsense. It now gives up
   after about a second and takes the TSC frequency from CPUID leaf 0x15
   (exact on Intel since Skylake) or 0x16; the local APIC timer is calibrated
   against the TSC.
-* `nodeos.nosmp` boots one CPU, for a machine where starting the others
+* `writos.nosmp` boots one CPU, for a machine where starting the others
   hangs (the *safe mode* GRUB entry).
-* `nodeos.selftest=off` skips the kernel's boot-time self-tests, which are
+* `writos.selftest=off` skips the kernel's boot-time self-tests, which are
   most of its boot time. `make test` still runs them.
-* `nodeos.tickless=off` keeps idle CPUs ticking (docs/ARCHITECTURE.md).
+* `writos.tickless=off` keeps idle CPUs ticking (docs/ARCHITECTURE.md).
 
 ## What does not work yet
 

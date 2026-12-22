@@ -1,12 +1,12 @@
 #!/bin/sh
-# A C compiler driver for NodeOS: the host gcc, against the musl sysroot, with
+# A C compiler driver for WritOS: the host gcc, against the musl sysroot, with
 # liblx underneath. Use it anywhere a Makefile wants $(CC):
 #
 #   scripts/lx-cc -O2 -c foo.c            compile, with musl's headers
-#   scripts/lx-cc -o prog foo.o bar.o     link a static NodeOS ELF
+#   scripts/lx-cc -o prog foo.o bar.o     link a static WritOS ELF
 #
-# The ELF it links is the input to nxfpack, like any other NodeOS program.
-# Linking is static and position-dependent at the NodeOS program window
+# The ELF it links is the input to nxfpack, like any other WritOS program.
+# Linking is static and position-dependent at the WritOS program window
 # (user/lx/lx.ld). `-lm`, `-lpthread`, `-ldl`, `-lrt` and `-lc` are accepted
 # and dropped: musl keeps all of them in libc.a.
 set -eu

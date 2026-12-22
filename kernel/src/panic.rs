@@ -11,7 +11,7 @@ static PANIC_DEPTH: AtomicUsize = AtomicUsize::new(0);
 
 /// The kernel's panic entry point.
 ///
-/// A kernel panic is unconditionally fatal: NodeOS has no unwinding, and a
+/// A kernel panic is unconditionally fatal: WritOS has no unwinding, and a
 /// broken kernel invariant cannot be contained the way a broken *userspace*
 /// invariant can (a faulting service is just a process that dies and gets
 /// restarted by its supervisor, which is the entire point of the microkernel
@@ -35,7 +35,7 @@ fn panic(info: &PanicInfo<'_>) -> ! {
     // SAFETY: as above; the screen may be the only place anyone will see this.
     unsafe { crate::drivers::fbcon::panic_mode() };
 
-    kprintln!("\n\x1b[1;35m================ NodeOS kernel panic ================\x1b[0m");
+    kprintln!("\n\x1b[1;35m================ WritOS kernel panic ================\x1b[0m");
     if let Some(location) = info.location() {
         kprintln!("  at {}:{}:{}", location.file(), location.line(), location.column());
     }

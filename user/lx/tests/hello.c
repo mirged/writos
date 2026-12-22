@@ -1,4 +1,4 @@
-/* The first musl program on NodeOS: stdio, the heap, floating-point
+/* The first musl program on WritOS: stdio, the heap, floating-point
  * formatting, errno through TLS, and a file round trip. */
 #include <errno.h>
 #include <stdio.h>
@@ -7,7 +7,7 @@
 
 int main(int argc, char **argv)
 {
-	printf("hello from musl on NodeOS\n");
+	printf("hello from musl on WritOS\n");
 	printf("argc=%d argv[0]=%s\n", argc, argv[0]);
 	printf("float: %.3f %g\n", 3.14159265, 1e-5 * 3);
 

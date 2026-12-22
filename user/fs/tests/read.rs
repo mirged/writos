@@ -1,6 +1,6 @@
 //! Host tests run the real FAT implementation against an in-memory block device.
 extern crate alloc;
-extern crate self as libnode;
+extern crate self as libwrit;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
     AccessDenied,

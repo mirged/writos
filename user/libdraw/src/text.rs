@@ -5,7 +5,7 @@
 //! cursor addressing, erase and insert/delete of characters and lines, a
 //! scrolling region, an alternate screen, SGR colours (16, 256 and direct),
 //! and the DEC line-drawing set. The terminfo entry that describes exactly
-//! this is `tools/terminfo/nodeos.ti`.
+//! this is `tools/terminfo/writos.ti`.
 use crate::terminal_font::{TerminalFont, MARGIN};
 use crate::{Canvas, Rgb};
 use alloc::{collections::VecDeque, vec, vec::Vec};

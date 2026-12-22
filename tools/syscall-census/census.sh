@@ -4,7 +4,7 @@
 # Builds musl and a static busybox on the *host*, runs a shell workload and a
 # pthread test under a small ptrace tracer, and prints a histogram of syscall
 # names. That list is the work order for liblx (see docs/MUSL.md): every name
-# in it is something the NodeOS translation layer must answer.
+# in it is something the WritOS translation layer must answer.
 #
 #   tools/syscall-census/census.sh [workdir]
 #
@@ -13,7 +13,7 @@
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
-work=${1:-${TMPDIR:-/tmp}/nodeos-census}
+work=${1:-${TMPDIR:-/tmp}/writos-census}
 musl=1.2.6
 busybox=1.37.0
 mkdir -p "$work"

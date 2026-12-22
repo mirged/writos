@@ -17,7 +17,7 @@ extern crate alloc;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use libnode::{println, Channel, Env};
+use libwrit::{println, Channel, Env};
 use net::stack::Kind;
 use net::{socket_kind, status, Received, SocketClient};
 
@@ -26,7 +26,7 @@ const DEFAULT_PORT: u16 = 80;
 const DEFAULT_PATH: &str = "/";
 const TIMEOUT_MS: u32 = 10_000;
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS from the Hearts of Iron IV disk (scripts/build-hoi4-disk.sh)
+# Boot WritOS from the Hearts of Iron IV disk (scripts/build-hoi4-disk.sh)
 # at 1280x800 and start the game from the shell, as a user would
 # (docs/HOI4.md, M7). Screenshots go to build/hoi4/shot-<seconds>.ppm every
 # SHOT_EVERY seconds; the run ends when the game exits or SECONDS_MAX pass.
@@ -37,7 +37,7 @@ source "${ROOT}/scripts/lib/guest.sh"
 if [[ -z "${ACCEL}" && -w /dev/kvm ]]; then
     ACCEL="-accel kvm"
 fi
-require_files "${ROOT}/build/nodeos.iso" "${DISK}"
+require_files "${ROOT}/build/writos.iso" "${DISK}"
 mkdir -p "${OUT}"
 rm -f "${OUT}"/shot-*.ppm
 
@@ -46,12 +46,12 @@ rm -f "${OUT}"/shot-*.ppm
 make -C "${ROOT}" lx-apps >/dev/null || exit 1
 "${ROOT}/scripts/disk" put "${DISK}" "${ROOT}"/build/lx/*.nxf /system/commands/ >/dev/null || exit 1
 
-# The ISO's files, booting its second entry (NodeOS at 1280x800) by default.
+# The ISO's files, booting its second entry (WritOS at 1280x800) by default.
 rm -rf "${OUT}/iso"
 cp -r "${ROOT}/build/iso" "${OUT}/iso"
 sed -i 's/^set default=0/set default=1/; s/^set timeout=5/set timeout=1/' "${OUT}/iso/boot/grub/grub.cfg"
-grub-mkrescue -o "${OUT}/nodeos-hoi4.iso" "${OUT}/iso" >/dev/null 2>&1 || { echo "${NAME}: grub-mkrescue failed" >&2; exit 1; }
-ISO="${OUT}/nodeos-hoi4.iso"
+grub-mkrescue -o "${OUT}/writos-hoi4.iso" "${OUT}/iso" >/dev/null 2>&1 || { echo "${NAME}: grub-mkrescue failed" >&2; exit 1; }
+ISO="${OUT}/writos-hoi4.iso"
 
 boot_guest
 wait_for_mount 60

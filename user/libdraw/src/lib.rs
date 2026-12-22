@@ -6,7 +6,7 @@
 //!
 //! There is exactly one pixel format handled here: 32 bits per pixel,
 //! `0x00RRGGBB` little-endian in memory (byte order B, G, R, X) -- what every
-//! VBE/GOP linear-framebuffer mode NodeOS's boot path asks for actually hands
+//! VBE/GOP linear-framebuffer mode WritOS's boot path asks for actually hands
 //! back, and what a surface memory object is defined to be. A different depth
 //! is not translated; the caller refuses it, the same way the kernel refuses
 //! a malformed NXF image rather than guessing.

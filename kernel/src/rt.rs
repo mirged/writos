@@ -2,7 +2,7 @@
 //!
 //! # Why these exist
 //!
-//! NodeOS is built with a stable Rust toolchain against the precompiled
+//! WritOS is built with a stable Rust toolchain against the precompiled
 //! `core`/`compiler_builtins` for `x86_64-unknown-linux-gnu` (see
 //! `docs/BUILD.md`). On that target `compiler_builtins` is built *without* its
 //! `mem` feature, because a hosted program gets `memcpy` and friends from libc.

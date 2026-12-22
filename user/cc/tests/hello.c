@@ -1,4 +1,4 @@
-/* hello.c -- a smoke test for the NodeOS C compiler and its standard library.
+/* hello.c -- a smoke test for the WritOS C compiler and its standard library.
  *
  * It exercises functions and recursion, `for` and `while`, compound
  * assignment, prefix and postfix `++`/`--`, a global array and pointer
@@ -44,7 +44,7 @@ int main() {
     }
     printf("\n");
 
-    char *name = "nodeos";
+    char *name = "writos";
     printf("strlen    = %d\n", strlen(name));
 
     int *p = malloc(8);

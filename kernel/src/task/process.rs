@@ -1,6 +1,6 @@
 //! Processes.
 //!
-//! A process in NodeOS is a *protection domain*: an address space, a handle
+//! A process in WritOS is a *protection domain*: an address space, a handle
 //! table, a resource namespace, and a set of threads. It is not a unit of
 //! execution and not a scheduling entity -- threads are.
 //!
@@ -59,7 +59,7 @@ pub struct Process {
     state: IrqSpinLock<ProcessState>,
     exit_code: AtomicI64,
     /// Capability classes the launcher actually granted, for introspection and
-    /// for the `nodeos.caps` diagnostic.
+    /// for the `writos.caps` diagnostic.
     granted: IrqSpinLock<CapSet>,
     /// Set once teardown has begun, so a dying process stops accepting work.
     dying: AtomicBool,
@@ -68,7 +68,7 @@ pub struct Process {
     /// 0 when the process has registered none, in which case an interrupt
     /// ends it.
     upcall_entry: AtomicU64,
-    /// `[start, end)` of the code allowed to make NodeOS syscalls; `end == 0`
+    /// `[start, end)` of the code allowed to make WritOS syscalls; `end == 0`
     /// means all of it. See `task::upcall` and `process_set_native_range`.
     native_start: AtomicU64,
     native_end: AtomicU64,
@@ -143,7 +143,7 @@ impl Process {
         self.upcall_entry.store(entry, Ordering::Release);
     }
 
-    /// Restrict NodeOS syscalls to `[start, end)`. Once only: a foreign
+    /// Restrict WritOS syscalls to `[start, end)`. Once only: a foreign
     /// binary must not be able to widen the range it was confined to.
     pub fn set_native_range(&self, start: u64, end: u64) -> bool {
         if self.native_end.load(Ordering::Acquire) != 0 {
@@ -162,7 +162,7 @@ impl Process {
         self.native_end.store(parent.native_end.load(Ordering::Acquire), Ordering::Release);
     }
 
-    /// Whether a `syscall` instruction at `rip` is a NodeOS syscall.
+    /// Whether a `syscall` instruction at `rip` is a WritOS syscall.
     pub fn is_native(&self, rip: u64) -> bool {
         let end = self.native_end.load(Ordering::Acquire);
         end == 0 || (rip >= self.native_start.load(Ordering::Acquire) && rip < end)

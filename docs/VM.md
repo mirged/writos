@@ -1,18 +1,18 @@
 # Linux as a guest: the hypervisor and `vm`
 
-NodeOS can run a whole, unmodified Linux kernel as a hardware-virtualized
+WritOS can run a whole, unmodified Linux kernel as a hardware-virtualized
 guest, the way WSL2 runs one under Hyper-V. This is the other route to Linux
 software. liblx (docs/MUSL.md) *translates* Linux system calls, like WSL1.
-Here Linux answers its own system calls, and NodeOS only virtualizes the
+Here Linux answers its own system calls, and WritOS only virtualizes the
 machine underneath it.
 
 ```
-make run-vm          # then, at the NodeOS shell:  vm
+make run-vm          # then, at the WritOS shell:  vm
 make test-vm         # headless: boot, run a script, type at the guest's shell
 ```
 
 Both need KVM on the host with nested virtualization
-(`/sys/module/kvm_intel/parameters/nested` = `Y`), because NodeOS itself runs
+(`/sys/module/kvm_intel/parameters/nested` = `Y`), because WritOS itself runs
 in QEMU and the guest is a VM inside it. Under TCG, or on a host without
 nesting, the kernel finds no VMX: its self-test says so and skips, and `vm`
 says so and exits.
@@ -45,7 +45,7 @@ it, so programs it runs can ask for it. A guest has no authority on the host:
 its memory is memory the monitor gave it, and its CPU time is the monitor
 thread's.
 
-**The monitor (`user/vm/`)** is an ordinary NodeOS program:
+**The monitor (`user/vm/`)** is an ordinary WritOS program:
 
 - `boot.rs` follows the x86 64-bit boot protocol. The bzImage's
   protected-mode part goes at its preferred address, then come the zero page
@@ -56,11 +56,11 @@ thread's.
   one-shot channel 0, channel 2 gated through port 0x61), a 16550A on
   0x3F8/IRQ 4, and the CMOS clock.
 - `cpu.rs` filters `cpuid`. It hides the APIC, x2APIC, VMX, MONITOR, PCID,
-  PKU, XSAVES and perfmon, reports the brand as `NodeOS Virtual Core`, and sets
+  PKU, XSAVES and perfmon, reports the brand as `WritOS Virtual Core`, and sets
   the hypervisor bit. It also states the TSC frequency in leaf 0x15, measured
-  against the NodeOS clock, so Linux never calibrates against a timer.
+  against the WritOS clock, so Linux never calibrates against a timer.
 
-The guest's serial port is the NodeOS console: output is written to it, and
+The guest's serial port is the WritOS console: output is written to it, and
 key presses are polled every 10 ms and fed to the UART. Every guest line is
 also mirrored to the kernel log as `vm: | …`, which is what the headless
 test reads.
@@ -89,8 +89,8 @@ packaged like the hollywood bundle, and are not part of this tree.
   the TSC-deadline timer, which also removes the PIT round trips.
 - **No virtio.** `pci=off`, no MMIO decoding. A virtio-pci transport (its
   legacy I/O BAR needs no instruction decoding) would bring virtio-console,
-  virtio-fs (built into Debian's kernel) to share NodeOS's filesystem, and
-  virtio-vsock for a WSL-style "run this Linux command from NodeOS".
+  virtio-fs (built into Debian's kernel) to share WritOS's filesystem, and
+  virtio-vsock for a WSL-style "run this Linux command from WritOS".
 - **No root filesystem but the initramfs**, and so no persistence.
 - **No power-off device.** With ACPI off, `poweroff` halts, and the monitor
   treats a halt with interrupts disabled as the end.

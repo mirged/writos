@@ -1,4 +1,4 @@
-# NodeOS build orchestration.
+# WritOS build orchestration.
 #
 # Two commands are all you need:
 #
@@ -33,12 +33,12 @@ QEMU_ACCEL   ?= -accel kvm -accel tcg
 
 BUILD        := build
 ISODIR       := $(BUILD)/iso
-ISO          := $(BUILD)/nodeos.iso
-HOI4_ISO     := $(BUILD)/nodeos-hoi4.iso
+ISO          := $(BUILD)/writos.iso
+HOI4_ISO     := $(BUILD)/writos-hoi4.iso
 HOI4_ISODIR  := $(BUILD)/iso-hoi4
 ISODIR_TEST  := $(BUILD)/iso-test
-ISO_TEST     := $(BUILD)/nodeos-test.iso
-KERNEL       := target/kernel/$(PROFILE)/nodeos-kernel
+ISO_TEST     := $(BUILD)/writos-test.iso
+KERNEL       := target/kernel/$(PROFILE)/writos-kernel
 CARGO_FLAGS  := $(if $(filter release,$(PROFILE)),--release,)
 HOI4_MEM     ?= 8G
 HOI4_SMP     ?= 8
@@ -49,14 +49,14 @@ AUDIODEV     ?= sdl
 comma        := ,
 AUDIODEV_ARGS ?= $(if $(filter wav,$(AUDIODEV)),wav$(comma)path=$(BUILD)/audio.wav,$(AUDIODEV))
 
-# Storage: a NodeFS image built on the host with tools/nodefs
+# Storage: a WritFS image built on the host with tools/writfs
 # (docs/FILESYSTEM.md). DISK_FORMAT=fat builds a FAT image with mtools
-# instead, which NodeOS still mounts. scripts/disk reads and writes either.
+# instead, which WritOS still mounts. scripts/disk reads and writes either.
 DISK         ?= $(BUILD)/disk.img
 HOI4_DISK    ?= $(BUILD)/hoi4-disk.img
 VM_FILES     := $(BUILD)/vm/vmlinuz $(BUILD)/vm/initrd.gz
 DISK_SIZE_MB ?= 256
-DISK_FORMAT  ?= nodefs
+DISK_FORMAT  ?= writfs
 # The modules GRUB boots (grub/grub.cfg). On the disk they live in
 # /system/boot; every other module is a command, in /system/commands.
 BOOT_SET     := init display usb audio net fs console shell
@@ -68,14 +68,14 @@ VIDEOS_DIR   ?= videos
 DEMO_BAP     := $(BUILD)/videos/DEMO.BAP
 
 NXFPACK      := tools/target/release/nxfpack
-NODEFS       := tools/target/release/nodefs
+WRITFS       := tools/target/release/writfs
 DISKTOOL     := scripts/disk
 USER_DIR     := target/user/x86_64-unknown-linux-gnu/$(PROFILE)
 MODULE_DIR   := $(BUILD)/modules
 
 # Real hardware (docs/HARDWARE.md): a USB stick image with nodeboot, GRUB,
-# the boot set and the disk image (which NodeOS keeps in RAM).
-USB_IMG      ?= $(BUILD)/nodeos-usb.img
+# the boot set and the disk image (which WritOS keeps in RAM).
+USB_IMG      ?= $(BUILD)/writos-usb.img
 NODEBOOT     := tools/nodeboot/target/x86_64-unknown-uefi/release/nodeboot.efi
 OVMF_CODE    ?= /usr/share/OVMF/OVMF_CODE_4M.fd
 OVMF_VARS    ?= /usr/share/OVMF/OVMF_VARS_4M.fd
@@ -97,7 +97,7 @@ QEMU_FLAGS   = -machine q35 -cpu $(QEMU_CPU) -smp $(QEMU_SMP) -m $(QEMU_MEM) \
 .PHONY: all build kernel tools user modules iso disk run run-hoi4 hoi4-disk run-hollywood run-vm test-vm debug sysroot lx lx-apps curl kirc mlcde gcc demo-video \
         test test-fs test-apps test-video test-cc test-edit test-audio test-shell test-desktop test-shell-parser test-fat-read test-terminal test-doom-libc test-lua test-linux test-gl \
         test-net test-curl test-kirc test-gcc \
-        test-shell-features test-editor test-nodefs test-snapshot test-restart test-httpd stress test-stress \
+        test-shell-features test-editor test-writfs test-snapshot test-restart test-httpd stress test-stress \
         fmt clippy clean help
 
 # --- What you actually run --------------------------------------------------
@@ -130,7 +130,7 @@ run-hoi4: $(HOI4_ISO) lx-apps $(VM_FILES)
 # The same, with Debian's hollywood and what it runs (tmux, htop, cmatrix,
 # ...) copied from this host into /system/linux (scripts/build-hollywood.sh;
 # `sudo apt install hollywood apg atop bmon ccze cmatrix errno jp2a tree`).
-# In NodeOS, start it with `source hollywood` (tools/hollywood/hollywood:
+# In WritOS, start it with `source hollywood` (tools/hollywood/hollywood:
 #   run /system/commands/linux.nxf /system/linux/usr/bin/env LANG=C.UTF-8 /usr/bin/bash /usr/bin/hollywood).
 HOLLYWOOD_ROOT := $(BUILD)/linux-root-hollywood
 # Its panes fork all the time, and fork copies a process whole (there is no
@@ -141,10 +141,10 @@ run-hollywood: lx-apps $(ISO) $(DISK) $(HOLLYWOOD_ROOT)/usr/bin/hollywood
 	$(DISKTOOL) mkdir $(DISK) /system/linux
 	$(DISKTOOL) put $(DISK) $(HOLLYWOOD_ROOT)/* /system/linux/
 	$(DISKTOOL) put $(DISK) tools/hollywood/hollywood /home/hollywood
-	@echo 'run-hollywood: in NodeOS, type:  source hollywood'
+	@echo 'run-hollywood: in WritOS, type:  source hollywood'
 	$(QEMU) $(QEMU_ACCEL) $(subst -m $(QEMU_MEM),-m $(HOLLYWOOD_MEM),$(QEMU_FLAGS)) -cdrom $(ISO) -serial stdio
 
-# A Linux kernel as a guest under NodeOS's hypervisor (docs/VM.md): this
+# A Linux kernel as a guest under WritOS's hypervisor (docs/VM.md): this
 # host's kernel and a busybox initramfs in /system/vm; type `vm` at the
 # shell. Needs KVM with nested virtualization on the host.
 VM_MEM   ?= 2G
@@ -247,13 +247,13 @@ $(SYSROOT)/lib/libc.a: scripts/build-musl.sh $(shell find user/lx/musl -type f)
 
 # liblx is built with the rest of userspace. C programs link this copy: one
 # relocatable object in which only the entry points C calls stay global. The
-# rest -- libnode, Rust's core, alloc and compiler builtins, and libnode's
+# rest -- libwrit, Rust's core, alloc and compiler builtins, and libwrit's
 # memcpy and friends -- is local, so musl's string functions win and a
 # program with a Rust runtime of its own (a std program) links without
 # duplicate symbols.
 LX_EXPORTS := _start __lx_syscall __lx_clone __lx_clone_resume __lx_unmapself __lx_enter_linux \
-  __nodeos_display __nodeos_handle_fd __nodeos_send __nodeos_call __nodeos_receive \
-  __nodeos_map __nodeos_unmap __nodeos_close
+  __writos_display __writos_handle_fd __writos_send __writos_call __writos_receive \
+  __writos_map __writos_unmap __writos_close
 lx: user
 	@mkdir -p $(LX_DIR)
 	ld -r --whole-archive $(USER_DIR)/liblx.a -o $(LX_DIR)/liblx.o
@@ -276,7 +276,7 @@ curl: sysroot lx tools
 kirc: sysroot lx tools
 	scripts/build-kirc.sh $(NXFPACK)
 
-# mlcde, the Lua-scriptable desktop, as NodeOS's window manager
+# mlcde, the Lua-scriptable desktop, as WritOS's window manager
 # (docs/MLCDE.md), and the DejaVu fonts it draws with. Once built, `make` puts
 # it on the disk as /system/commands/mlcde.nxf and the fonts in
 # /system/packages/mlcde/fonts.
@@ -284,7 +284,7 @@ kirc: sysroot lx tools
 mlcde: sysroot lx tools
 	scripts/build-mlcde.sh $(NXFPACK)
 
-# GCC 14 and binutils 2.43 that run on NodeOS, installed under /gcc on the
+# GCC 14 and binutils 2.43 that run on WritOS, installed under /gcc on the
 # disk (docs/GCC.md). Not part of `make`: the first build fetches GCC and
 # compiles it twice, which takes a while. Once built, `make` puts it on the
 # disk. Needs `rustup target add x86_64-unknown-linux-musl` for nxfpack.
@@ -301,7 +301,7 @@ $(ISO): kernel modules grub/grub.cfg
 	  exit 1; \
 	}
 	@mkdir -p $(ISODIR)/boot/grub
-	cp $(KERNEL) $(ISODIR)/boot/nodeos-kernel
+	cp $(KERNEL) $(ISODIR)/boot/writos-kernel
 	cp grub/grub.cfg $(ISODIR)/boot/grub/grub.cfg
 	cp $(MODULE_DIR)/*.nxf $(ISODIR)/boot/
 	grub-mkrescue -o $(ISO) $(ISODIR)
@@ -323,7 +323,7 @@ $(ISO_TEST): kernel modules grub/grub-test.cfg
 	  exit 1; \
 	}
 	@mkdir -p $(ISODIR_TEST)/boot/grub
-	cp $(KERNEL) $(ISODIR_TEST)/boot/nodeos-kernel
+	cp $(KERNEL) $(ISODIR_TEST)/boot/writos-kernel
 	cp grub/grub-test.cfg $(ISODIR_TEST)/boot/grub/grub.cfg
 	cp $(MODULE_DIR)/init.nxf $(ISODIR_TEST)/boot/
 	grub-mkrescue -o $(ISO_TEST) $(ISODIR_TEST)
@@ -333,16 +333,16 @@ $(DISK): modules tools $(DEMO_BAP) $(wildcard docs/*.md) README.md $(wildcard us
 	@mkdir -p $(BUILD)
 ifeq ($(DISK_FORMAT),fat)
 	dd if=/dev/zero of=$(DISK) bs=1M count=$(DISK_SIZE_MB) status=none
-	mformat -i $(DISK) -v NODEOS ::
+	mformat -i $(DISK) -v WRITOS ::
 else
-	$(NODEFS) mkfs $(DISK) $(DISK_SIZE_MB) NODEOS
+	$(WRITFS) mkfs $(DISK) $(DISK_SIZE_MB) WRITOS
 endif
 	@# The layout is docs/LAYOUT.md: four directories at the root, nothing else.
 	$(DISKTOOL) mkdir $(DISK) /system/boot /system/commands /system/packages /system/docs \
 	  /home/examples /home/videos /state /tmp
 	$(DISKTOOL) put $(DISK) $(foreach m,$(BOOT_SET),$(MODULE_DIR)/$(m).nxf) /system/boot/
 	$(DISKTOOL) put $(DISK) $(filter-out $(foreach m,$(BOOT_SET),$(MODULE_DIR)/$(m).nxf),$(wildcard $(MODULE_DIR)/*.nxf)) /system/commands/
-	$(DISKTOOL) put $(DISK) README.md /system/docs/nodeos.md
+	$(DISKTOOL) put $(DISK) README.md /system/docs/writos.md
 	@for doc in docs/*.md; do \
 	  name=$$(basename "$$doc" | tr 'A-Z' 'a-z'); \
 	  $(DISKTOOL) put $(DISK) "$$doc" "/system/docs/$$name" || exit 1; \
@@ -403,13 +403,13 @@ USB_QEMU_FLAGS = -machine q35,i8042=off -cpu $(QEMU_CPU) -smp $(QEMU_SMP) -m 1G 
 	-device VGA,id=internal \
 	-device pcie-root-port,id=rp1,chassis=1 -device bochs-display,id=external,bus=rp1 \
 	-device qemu-xhci,id=xhci \
-	-drive if=none,id=stick,format=raw,file=$(BUILD)/nodeos-usb-run.img \
+	-drive if=none,id=stick,format=raw,file=$(BUILD)/writos-usb-run.img \
 	-device usb-storage,bus=xhci.0,drive=stick,bootindex=0 \
 	-device usb-kbd,bus=xhci.0 -device usb-hub,bus=xhci.0,port=3 -device usb-mouse,bus=xhci.0,port=3.2
 
 run-usb: $(USB_IMG)
 	cp $(OVMF_VARS) $(BUILD)/ovmf-vars.fd
-	NODEOS_DISPLAY=external scripts/build-usb-image.sh $(BUILD)/nodeos-usb-run.img $(KERNEL) $(DISK) $(NODEBOOT) grub/grub-usb.cfg \
+	WRITOS_DISPLAY=external scripts/build-usb-image.sh $(BUILD)/writos-usb-run.img $(KERNEL) $(DISK) $(NODEBOOT) grub/grub-usb.cfg \
 	  $(foreach m,$(BOOT_SET),$(MODULE_DIR)/$(m).nxf) >/dev/null
 	$(QEMU) $(QEMU_ACCEL) $(USB_QEMU_FLAGS) -serial stdio
 
@@ -417,7 +417,7 @@ run-usb: $(USB_IMG)
 # checks the result on the second GPU's screen (scripts/usb-test.py).
 test-usb: $(USB_IMG)
 	cp $(OVMF_VARS) $(BUILD)/ovmf-vars.fd
-	NODEOS_DISPLAY=external scripts/build-usb-image.sh $(BUILD)/nodeos-usb-run.img $(KERNEL) $(DISK) $(NODEBOOT) grub/grub-usb.cfg \
+	WRITOS_DISPLAY=external scripts/build-usb-image.sh $(BUILD)/writos-usb-run.img $(KERNEL) $(DISK) $(NODEBOOT) grub/grub-usb.cfg \
 	  $(foreach m,$(BOOT_SET),$(MODULE_DIR)/$(m).nxf) >/dev/null
 	python3 scripts/usb-test.py "$(QEMU) $(QEMU_ACCEL) $(USB_QEMU_FLAGS)"
 
@@ -452,7 +452,7 @@ test-fs: $(ISO) $(DISK)
 test-httpd: lx-apps $(ISO) $(DISK)
 	@scripts/run-httpd-test.sh
 
-# NodeFS snapshots: snapshot and roll back at the shell, check on the host.
+# WritFS snapshots: snapshot and roll back at the shell, check on the host.
 test-snapshot: tools $(ISO) $(DISK)
 	@scripts/run-snapshot-test.sh
 
@@ -516,7 +516,7 @@ test-kirc: kirc $(ISO) $(DISK)
 	$(DISKTOOL) put $(DISK) $(LX_DIR)/kirc.nxf /system/commands/
 	@scripts/run-kirc-test.sh
 
-# GCC on NodeOS: compile a C program from the disk and run it, then compile
+# GCC on WritOS: compile a C program from the disk and run it, then compile
 # two files separately and link them. Builds GCC first (`make gcc`).
 test-gcc: gcc $(ISO) $(DISK)
 	$(DISKTOOL) put $(DISK) "$(GCC_TREE)" /system/packages/
@@ -571,10 +571,10 @@ test-shell-parser:
 	rustc --edition=2021 --test user/shell/src/syntax.rs -o $(BUILD)/shell-parser-test
 	@$(BUILD)/shell-parser-test
 
-# NodeFS on the host: the format, the tree, crash consistency at every write
+# WritFS on the host: the format, the tree, crash consistency at every write
 # of a commit, and a random workload checked against a model.
-test-nodefs:
-	cd nodefs && cargo test --release
+test-writfs:
+	cd writfs && cargo test --release
 
 test-fat-read:
 	@mkdir -p $(BUILD)
@@ -629,11 +629,11 @@ clean:
 
 help:
 	@printf '%s\n' \
-	  'NodeOS' \
+	  'WritOS' \
 	  '' \
 	  '  make          Build the kernel, userspace, ISO and disk' \
 	  '  make run      Boot the full-screen shell in QEMU' \
-	  '  make run-hoi4  Boot NodeOS; type source /home/hoi4 to start the game' \
+	  '  make run-hoi4  Boot WritOS; type source /home/hoi4 to start the game' \
 	  '  make hoi4-disk Rebuild the HOI4 disk and bundle Linux guest files' \
 	  '  make usb      Build a USB stick image for real machines (docs/HARDWARE.md)' \
 	  '  make run-hollywood  Boot with Debian'"'"'s hollywood (tmux and its widgets) in /system/linux' \
@@ -645,7 +645,7 @@ help:
 	  '  make test-usb      Boot the USB stick under UEFI with USB input and two GPUs' \
 	  '  make run-usb       The same machine, interactively' \
 	  '  make test-fs       Filesystem I/O through the shell' \
-	  '  make test-snapshot NodeFS snapshot and rollback' \
+	  '  make test-snapshot WritFS snapshot and rollback' \
 	  '  make test-httpd    httpd in the guest, fetched from the host' \
 	  '  make test-apps     Run the console apps from the shell' \
 	  '  make test-cc       Compile and run a C program with cc' \
@@ -656,12 +656,12 @@ help:
 	  '  make lx-apps       Build the Linux programs (musl + liblx) into build/lx' \
 	  '  make curl          Build curl from upstream source into build/lx' \
 	  '  make kirc          Build kirc from upstream source into build/lx' \
-	  '  make gcc           Build GCC and binutils for NodeOS into build/gcc' \
+	  '  make gcc           Build GCC and binutils for WritOS into build/gcc' \
 	  '  make demo-video    Generate the homebrew demo video (build/videos/DEMO.BAP)' \
 	  '  make test-net      Check the network stack: DHCP, TCP, DNS' \
 	  '  make test-curl     Run curl against the host and the internet' \
 	  '  make test-kirc     Run kirc against an IRC server on the host' \
-	  '  make test-gcc      Compile, link and run C programs with GCC on NodeOS' \
+	  '  make test-gcc      Compile, link and run C programs with GCC on WritOS' \
 	  '  make test-edit     Edit and save a file with the editor' \
 	  '  make test-audio    Check sound using QEMU'"'"'s wav backend' \
 	  '  make test-video    Play the demo video and check picture and sound' \
@@ -670,7 +670,7 @@ help:
 	  '  make test-shell-features  Check variables, &&/||, redirection, file commands' \
 	  '  make test-editor   Check the editor buffer and highlighting on the host' \
 	  '  make test-fat-read Check batched and fragmented disk reads' \
-	  '  make test-nodefs   Check NodeFS on the host, crashes included' \
+	  '  make test-writfs   Check WritFS on the host, crashes included' \
 	  '  make test-terminal Check cursor and bounded scrollback state' \
 	  '  make test-doom-libc  Run the Doom mini-libc host test' \
 	  '  make test-stress    Boot once per hostile-userspace case (tests/stress)' \

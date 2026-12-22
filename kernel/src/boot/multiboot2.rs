@@ -176,7 +176,7 @@ impl BootInfo {
     }
 }
 
-/// A boot module: a blob the loader placed in memory for us, used by NodeOS to
+/// A boot module: a blob the loader placed in memory for us, used by WritOS to
 /// deliver the initial userspace NXF images.
 #[derive(Clone, Copy, Debug)]
 pub struct Module<'a> {

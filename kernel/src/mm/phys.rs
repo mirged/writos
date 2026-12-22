@@ -9,7 +9,7 @@
 //!   copy-on-write and shared memory objects possible), the buddy order, and
 //!   the intrusive free-list links.
 //! * A **buddy allocator** over that database, with orders 0..[`MAX_ORDER`]
-//!   (4 KiB to 4 MiB). Buddy rather than a plain bitmap because NodeOS needs
+//!   (4 KiB to 4 MiB). Buddy rather than a plain bitmap because WritOS needs
 //!   physically contiguous runs for page tables, DMA buffers granted to
 //!   userspace drivers, and large-page mappings.
 //!

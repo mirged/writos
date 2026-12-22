@@ -90,7 +90,7 @@ pub enum DeviceKind {
         /// The first MMIO BAR, when present.
         mmio: Option<MmioWindow>,
         /// Interrupt line the firmware routed the function to. Reported for
-        /// completeness; NodeOS has no bindable interrupt object yet, and both
+        /// completeness; WritOS has no bindable interrupt object yet, and both
         /// drivers in this tree poll.
         irq: u8,
     },

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hostile-userspace stress suite: boot NodeOS once per case, run
+# Hostile-userspace stress suite: boot WritOS once per case, run
 # `/tmp/stress.nxf <case>` from the shell, and decide from the serial log
 # whether the kernel held up.
 #
@@ -15,7 +15,7 @@
 #   ERROR  the case could not set itself up, or the harness could not drive it
 #
 # Safety: everything runs inside QEMU. Each boot uses a scratch copy of the
-# base disk (STRESS_BASE_DISK, default build/disk.img; NodeFS or FAT) at
+# base disk (STRESS_BASE_DISK, default build/disk.img; WritFS or FAT) at
 # build/stress/disk.img, so the base image is never written to, and the
 # guest's only network is QEMU user-mode NAT.
 #
@@ -65,13 +65,13 @@ fi
 CASES=("$@")
 (( ${#CASES[@]} == 0 )) && CASES=("${ALL_CASES[@]}")
 
-for required in "${ROOT}/build/nodeos.iso" "${BASE_DISK}" "${STRESS_NXF}"; do
+for required in "${ROOT}/build/writos.iso" "${BASE_DISK}" "${STRESS_NXF}"; do
     [[ -f "${required}" ]] || { echo "stress: ${required} not found; run 'make test-stress' (or 'make && make stress')" >&2; exit 2; }
 done
 
 mkdir -p "${OUT}"
 export DISK="${OUT}/disk.img"
-export ISO="${ROOT}/build/nodeos.iso"
+export ISO="${ROOT}/build/writos.iso"
 # guest.sh reads LOG and PORT when its functions run, so they are set per case.
 source "${ROOT}/scripts/lib/guest.sh"
 
@@ -81,7 +81,7 @@ guest_alive() { kill -0 "${QEMU_PID}" 2>/dev/null; }
 line_of() { plain_log | grep -nF -m1 -- "$1" | cut -d: -f1; }
 
 panic_summary() {
-    plain_log | grep -A3 "NodeOS kernel panic" | grep -E "^  " | head -2 | sed 's/^ *//' | paste -sd' ' -
+    plain_log | grep -A3 "WritOS kernel panic" | grep -E "^  " | head -2 | sed 's/^ *//' | paste -sd' ' -
 }
 
 # Sets VERDICT and DETAIL for the case running in the current guest.
@@ -90,7 +90,7 @@ await_case() {
     local case="$1" limit result begin expect fault waited=0
     limit=$(( $(case_timeout "${case}") * 4 ))
     while (( waited < limit )); do
-        if plain_log | grep -q "NodeOS kernel panic"; then
+        if plain_log | grep -q "WritOS kernel panic"; then
             VERDICT=FAIL; DETAIL="kernel panic: $(panic_summary)"; return 1
         fi
         result="$(plain_log | grep -o "STRESS-RESULT ${case} .*" | head -1)"
@@ -157,7 +157,7 @@ run_case() {
         echo "stress: [${case}]   case returned ${VERDICT}; checking the system is still alive"
         type_line "run ${GUEST_NXF} alive"
         if ! wait_for_log "STRESS-RESULT alive PASS" "${LIVE_TIMEOUT}"; then
-            if plain_log | grep -q "NodeOS kernel panic"; then
+            if plain_log | grep -q "WritOS kernel panic"; then
                 VERDICT=FAIL; DETAIL="kernel panicked after the case returned: $(panic_summary)"
             else
                 VERDICT=FAIL; DETAIL="system unresponsive after the case (${VERDICT}: ${DETAIL})"

@@ -2,7 +2,7 @@
 //!
 //! # Rights versus capabilities
 //!
-//! NodeOS distinguishes two things that Unix conflates into "permissions":
+//! WritOS distinguishes two things that Unix conflates into "permissions":
 //!
 //! * **Rights** (this module) are per-*handle* and enforced by the kernel on
 //!   every operation. A handle to a channel with only [`Rights::READ`] cannot
@@ -16,7 +16,7 @@
 //!   service), at which point the kernel's rights checks take over.
 //!
 //! There is deliberately no right that means "everything", and no principal
-//! that implicitly holds every right. The closest thing to `root` in NodeOS is
+//! that implicitly holds every right. The closest thing to `root` in WritOS is
 //! the first userspace process, and it is powerful only because the kernel
 //! handed it specific handles at boot -- handles it can, and does, give away
 //! in reduced form and then drop.

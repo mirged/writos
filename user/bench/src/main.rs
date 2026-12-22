@@ -3,7 +3,7 @@
 //! It is deliberately unremarkable as a benchmark and useful as a smoke test:
 //! it allocates a megabyte of memory objects, maps them, writes every byte with
 //! a deterministic generator, reads every byte back, and reports how long that
-//! took. On NodeOS that path crosses the `MEMORY` capability, demand paging,
+//! took. On WritOS that path crosses the `MEMORY` capability, demand paging,
 //! the VMO refcount, and the clock -- all from a process that holds nothing but
 //! channels and memory.
 //!
@@ -17,11 +17,11 @@ extern crate alloc;
 use alloc::string::String;
 use core::fmt::Write;
 
-use libnode::abi::proto;
-use libnode::abi::types::{MapFlags, MapWindow};
-use libnode::{println, Channel, Env, Message};
+use libwrit::abi::proto;
+use libwrit::abi::types::{MapFlags, MapWindow};
+use libwrit::{println, Channel, Env, Message};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -38,7 +38,7 @@ fn run(mut env: Env) -> i32 {
     let console = Channel::from_handle(console_handle);
 
     let mut report = String::new();
-    report.push_str("bench: NodeOS memory and scheduler benchmark\n");
+    report.push_str("bench: WritOS memory and scheduler benchmark\n");
 
     match run_memory_test(&mut report) {
         Ok(()) => {}
@@ -55,13 +55,13 @@ fn run(mut env: Env) -> i32 {
 }
 
 /// Fill and verify a memory object, reporting throughput.
-fn run_memory_test(report: &mut String) -> Result<(), libnode::Error> {
-    let vmo = libnode::mem::Vmo::create(SIZE, false)?;
+fn run_memory_test(report: &mut String) -> Result<(), libwrit::Error> {
+    let vmo = libwrit::mem::Vmo::create(SIZE, false)?;
     let mut mapping = vmo.map(0, SIZE, MapFlags::READ.or(MapFlags::WRITE), MapWindow::Shared)?;
     // SAFETY: this process owns the mapping and no other mapping of it exists.
     let bytes = unsafe { mapping.as_mut_slice() };
 
-    let start = libnode::clock_ns();
+    let start = libwrit::clock_ns();
 
     // A linear congruential generator: cheap, deterministic, and dependent on
     // every byte, so a wrong page in the mapping changes the checksum.
@@ -81,7 +81,7 @@ fn run_memory_test(report: &mut String) -> Result<(), libnode::Error> {
         }
     }
 
-    let elapsed = libnode::clock_ns().saturating_sub(start);
+    let elapsed = libwrit::clock_ns().saturating_sub(start);
     // Bytes transferred, counted once for the write pass and once for the read
     // pass, in KiB per second. Integer arithmetic: the kernel has no FPU state
     // for userspace to lean on and a percentage point of precision would not
@@ -102,11 +102,11 @@ fn run_memory_test(report: &mut String) -> Result<(), libnode::Error> {
 /// Time a run of voluntary context switches.
 fn run_yield_test(report: &mut String) {
     const ROUNDS: u64 = 10_000;
-    let start = libnode::clock_ns();
+    let start = libwrit::clock_ns();
     for _ in 0..ROUNDS {
-        libnode::yield_now();
+        libwrit::yield_now();
     }
-    let elapsed = libnode::clock_ns().saturating_sub(start);
+    let elapsed = libwrit::clock_ns().saturating_sub(start);
     let per_yield_ns = elapsed / ROUNDS;
     let _ = writeln!(report, "  sched:  {ROUNDS} yields in {} us ({per_yield_ns} ns each)", elapsed / 1000);
 }

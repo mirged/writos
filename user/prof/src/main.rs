@@ -22,12 +22,12 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt::Write;
 
-use libnode::abi::proto;
-use libnode::abi::types::{ProcessRecord, ProfileSample, SystemHeader};
-use libnode::abi::{Signals, Syscall};
-use libnode::{println, Channel, Env, Error, Message};
+use libwrit::abi::proto;
+use libwrit::abi::types::{ProcessRecord, ProfileSample, SystemHeader};
+use libwrit::abi::{Signals, Syscall};
+use libwrit::{println, Channel, Env, Error, Message};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -35,8 +35,8 @@ libnode::main! {
 
 fn control(op: u64, arg: u64, buf: u64, len: u64) -> Result<u64, Error> {
     // SAFETY: `buf`/`len` describe a writable buffer, or are zero.
-    let raw = unsafe { libnode::sys::syscall4(Syscall::ProfileControl, op, arg, buf, len) };
-    libnode::sys::status(raw).map(|v| v as u64)
+    let raw = unsafe { libwrit::sys::syscall4(Syscall::ProfileControl, op, arg, buf, len) };
+    libwrit::sys::status(raw).map(|v| v as u64)
 }
 
 /// pid -> name, from `system_snapshot`.
@@ -48,9 +48,9 @@ fn names() -> BTreeMap<u64, String> {
     map.insert(0, String::from("kernel/idle"));
     // SAFETY: the buffer is writable for the length passed.
     let raw = unsafe {
-        libnode::sys::syscall2(Syscall::SystemSnapshot, buffer.as_mut_ptr() as u64, (buffer.len() * 8) as u64)
+        libwrit::sys::syscall2(Syscall::SystemSnapshot, buffer.as_mut_ptr() as u64, (buffer.len() * 8) as u64)
     };
-    if libnode::sys::status(raw).is_err() {
+    if libwrit::sys::status(raw).is_err() {
         return map;
     }
     let bytes = buffer.as_ptr() as *const u8;
@@ -112,7 +112,7 @@ fn run(mut env: Env) -> i32 {
         }
     }
     write(&alloc::format!("prof: sampling for {seconds} s...\n"));
-    let deadline = libnode::clock_ns() + seconds * 1_000_000_000;
+    let deadline = libwrit::clock_ns() + seconds * 1_000_000_000;
     let _ = console.handle().wait(Signals::PEER_CLOSED, deadline);
     let _ = control(1, 0, 0, 0);
     let names = names();

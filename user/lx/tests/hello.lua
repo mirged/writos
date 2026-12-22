@@ -1,5 +1,5 @@
--- Lua 5.4, built from github.com/lua/lua against musl, running on NodeOS.
-print("hello from " .. _VERSION .. " on NodeOS")
+-- Lua 5.4, built from github.com/lua/lua against musl, running on WritOS.
+print("hello from " .. _VERSION .. " on WritOS")
 
 -- closures, recursion, integers and floats
 local function fib(n) if n < 2 then return n end return fib(n - 1) + fib(n - 2) end
@@ -14,7 +14,7 @@ for word in ("the quick brown fox jumps over the lazy dog"):gmatch("%a+") do
 end
 table.sort(words)
 print("sorted: " .. table.concat(words, " "))
-print("gsub: " .. ("NodeOS"):gsub("O", "0"):upper())
+print("gsub: " .. ("WritOS"):gsub("O", "0"):upper())
 
 -- coroutines and errors
 local gen = coroutine.wrap(function() for i = 1, 3 do coroutine.yield(i * i) end end)
@@ -22,7 +22,7 @@ print("coroutine: " .. gen() .. " " .. gen() .. " " .. gen())
 local ok, err = pcall(function() error("caught this") end)
 print("pcall: " .. tostring(ok) .. " " .. err:match("caught this"))
 
--- a file round trip through the NodeOS filesystem service
+-- a file round trip through the WritOS filesystem service
 local path = "/LUAOUT.TXT"
 local f = assert(io.open(path, "w"))
 for i = 1, 5 do f:write("line ", i, "\n") end

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS and use GCC on it: compile a C program from the disk, run it,
+# Boot WritOS and use GCC on it: compile a C program from the disk, run it,
 # then compile two files separately and link them.
 #
 # Everything happens inside the guest: the driver (/system/commands/gcc.nxf) starts cc1,
@@ -81,6 +81,6 @@ check_magic() { # disk path, expected magic, what
 }
 check_magic /tmp/sieve 'NXF\0' "an NXF image"
 check_magic /tmp/main.o '177ELF' "an ELF object"
-# A long name, written by NodeOS's filesystem and read back on the host.
+# A long name, written by WritOS's filesystem and read back on the host.
 check_magic /tmp/two-objects 'NXF\0' "an NXF image with a long name"
 exit "${fail}"

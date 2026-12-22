@@ -4,7 +4,7 @@
 //! Constructs that span lines -- C's block comments -- are carried in a
 //! [`State`] from one line to the next, so the editor can colour any visible
 //! line after running the lines above it. Nothing here allocates more than the
-//! line's class vector, and nothing depends on NodeOS, so it is tested on the
+//! line's class vector, and nothing depends on WritOS, so it is tested on the
 //! host.
 
 extern crate alloc;

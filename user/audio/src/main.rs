@@ -1,7 +1,7 @@
 //! `audio` -- the sound service.
 //!
 //! Holds the AC'97 controller the boot launcher grants under
-//! `CapClass::Audio`, and is the only process in NodeOS that does. Everything
+//! `CapClass::Audio`, and is the only process in WritOS that does. Everything
 //! that wants to make a noise gets a channel and speaks `abi::proto`'s
 //! `AUDIO_*` kinds; nothing else can reach a port, a DMA buffer, or another
 //! program's voices.
@@ -21,7 +21,7 @@
 //! # The loop, and why it is shaped like this
 //!
 //! Mixing has a deadline: the card is playing a 10.7 ms buffer and the next
-//! one has to be ready before it finishes. NodeOS has no timer object and no
+//! one has to be ready before it finishes. WritOS has no timer object and no
 //! sleep, so the service polls -- but only while something is sounding. When
 //! every voice has finished it stops the engine and blocks on its channels
 //! like any other service, which costs nothing until the next sound arrives.
@@ -37,18 +37,18 @@ mod mixer;
 
 use alloc::vec::Vec;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto::{self, AUDIO_MASTER_VOICE};
-use libnode::abi::types::device_kind;
-use libnode::abi::Signals;
-use libnode::device::Device;
-use libnode::wait::wait_any;
-use libnode::{println, Channel, Env, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto::{self, AUDIO_MASTER_VOICE};
+use libwrit::abi::types::device_kind;
+use libwrit::abi::Signals;
+use libwrit::device::Device;
+use libwrit::wait::wait_any;
+use libwrit::{println, Channel, Env, Error, Message};
 
 use ac97::Ac97;
 use mixer::Mixer;
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -153,7 +153,7 @@ fn serve(service: &mut Service, bootstrap: &Channel) {
             // clean, and they are worth having in the log without a debug
             // build. Rate-limited because a game makes a noise every second.
             let (filled, underruns) = service.card.stats();
-            let now = libnode::clock_ns();
+            let now = libwrit::clock_ns();
             if now.saturating_sub(service.last_report_ns) > 10 * 1_000_000_000 {
                 service.last_report_ns = now;
                 println!("audio: {filled} buffers mixed, {underruns} underrun(s)");
@@ -165,7 +165,7 @@ fn serve(service: &mut Service, bootstrap: &Channel) {
         for client in &service.clients {
             items.push((client.handle().raw(), Signals::READABLE.or(Signals::PEER_CLOSED)));
         }
-        let deadline = if idle { 0 } else { libnode::clock_ns() + POLL_NS };
+        let deadline = if idle { 0 } else { libwrit::clock_ns() + POLL_NS };
 
         match wait_any(&items, deadline) {
             Ok((0, _)) => accept_client(service, bootstrap),

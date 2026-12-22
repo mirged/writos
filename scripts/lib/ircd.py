@@ -4,7 +4,7 @@
 Not a server anyone should use: it registers one client, answers PING, joins
 whatever channel is asked for, echoes a PRIVMSG back to the channel, and closes
 the connection on QUIT. That is exactly the traffic `make test-kirc` needs to
-prove kirc's registration, channel and message paths over NodeOS's sockets.
+prove kirc's registration, channel and message paths over WritOS's sockets.
 
     scripts/lib/ircd.py <port> <log file>
 
@@ -64,13 +64,13 @@ def serve_client(conn, addr):
                     send(conn, ":irc.test 004 %s irc.test stub o o" % nick)
                     send(conn, ":irc.test 005 %s CHANTYPES=# PREFIX=(ov)@+ :are supported" % nick)
                     send(conn, ":irc.test 375 %s :- irc.test message of the day" % nick)
-                    send(conn, ":irc.test 372 %s :- NodeOS says hello" % nick)
+                    send(conn, ":irc.test 372 %s :- WritOS says hello" % nick)
                     send(conn, ":irc.test 376 %s :End of /MOTD command." % nick)
             elif command == "PING":
                 send(conn, ":irc.test PONG irc.test :" + rest)
             elif command == "JOIN":
                 channel = rest.split(" ")[0]
-                send(conn, ":%s!%s@nodeos JOIN %s" % (nick, user, channel))
+                send(conn, ":%s!%s@writos JOIN %s" % (nick, user, channel))
                 send(conn, ":irc.test 353 %s = %s :%s" % (nick, channel, nick))
                 send(conn, ":irc.test 366 %s %s :End of /NAMES list." % (nick, channel))
                 # The client is told something only the network can produce, so
@@ -84,9 +84,9 @@ def serve_client(conn, addr):
                     message = message[1:]
                 # Echo it back: the client shows what it sent only if it also
                 # reads the socket, which is the path under test.
-                send(conn, ":%s!%s@nodeos PRIVMSG %s :%s" % (nick, user, target, message))
+                send(conn, ":%s!%s@writos PRIVMSG %s :%s" % (nick, user, target, message))
             elif command == "PART":
-                send(conn, ":%s!%s@nodeos PART %s" % (nick, user, rest.split(" ")[0]))
+                send(conn, ":%s!%s@writos PART %s" % (nick, user, rest.split(" ")[0]))
             elif command == "QUIT":
                 send(conn, "ERROR :Closing Link: %s (Quit)" % nick)
                 conn.close()

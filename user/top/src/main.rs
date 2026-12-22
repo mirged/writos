@@ -19,12 +19,12 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt::Write;
 
-use libnode::abi::proto;
-use libnode::abi::types::{ProcessRecord, SystemHeader, SNAPSHOT_CPUS};
-use libnode::abi::{Signals, Syscall};
-use libnode::{println, Channel, Env, Error, Message};
+use libwrit::abi::proto;
+use libwrit::abi::types::{ProcessRecord, SystemHeader, SNAPSHOT_CPUS};
+use libwrit::abi::{Signals, Syscall};
+use libwrit::{println, Channel, Env, Error, Message};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -45,9 +45,9 @@ fn snapshot() -> Result<Snapshot, Error> {
     let mut buffer = vec![0u64; (header_len + MAX_PROCESSES * record_len).div_ceil(8)];
     // SAFETY: the buffer is writable for the length passed.
     let raw = unsafe {
-        libnode::sys::syscall2(Syscall::SystemSnapshot, buffer.as_mut_ptr() as u64, (buffer.len() * 8) as u64)
+        libwrit::sys::syscall2(Syscall::SystemSnapshot, buffer.as_mut_ptr() as u64, (buffer.len() * 8) as u64)
     };
-    libnode::sys::status(raw)?;
+    libwrit::sys::status(raw)?;
     let bytes = buffer.as_ptr() as *const u8;
     // SAFETY: the kernel wrote a header and `processes` records, and both
     // types are plain old data.
@@ -174,7 +174,7 @@ fn run(mut env: Env) -> i32 {
     };
     for round in 0..count {
         // Sleep by waiting, with a deadline, for the console to go away.
-        let deadline = libnode::clock_ns() + interval_s * 1_000_000_000;
+        let deadline = libwrit::clock_ns() + interval_s * 1_000_000_000;
         let _ = console.handle().wait(Signals::PEER_CLOSED, deadline);
         let after = match snapshot() {
             Ok(s) => s,

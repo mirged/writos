@@ -14,7 +14,7 @@ use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 
 use super::cpu;
 
-/// Maximum number of logical CPUs NodeOS supports.
+/// Maximum number of logical CPUs WritOS supports.
 pub const MAX_CPUS: usize = 16;
 
 /// Per-CPU kernel state.

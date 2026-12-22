@@ -1,4 +1,4 @@
-/* NodeOS: arch_prctl(ARCH_SET_FS, p), through liblx. */
+/* WritOS: arch_prctl(ARCH_SET_FS, p), through liblx. */
 .text
 .global __set_thread_area
 .hidden __set_thread_area

@@ -21,7 +21,7 @@
 //! table: by the time it runs, the pages are present.
 
 use alloc::vec::Vec;
-use nodeos_abi::Error;
+use writos_abi::Error;
 
 use crate::arch::PAGE_SIZE;
 

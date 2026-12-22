@@ -42,7 +42,7 @@ def main():
     entry = struct.pack(
         "<16s16sQQQ72s",
         ESP_TYPE.bytes_le, uuid.uuid4().bytes_le, FIRST, last, 0,
-        "NodeOS".encode("utf-16-le"),
+        "WritOS".encode("utf-16-le"),
     )
     entries = entry + b"\0" * (ENTRIES * ENTRY_SIZE - len(entry))
     entries_crc = zlib.crc32(entries) & 0xFFFFFFFF

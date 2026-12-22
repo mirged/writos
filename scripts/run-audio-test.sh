@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS, start Doom from the shell, and check that sound reached the card.
+# Boot WritOS, start Doom from the shell, and check that sound reached the card.
 #
 # QEMU's `wav` audio backend writes everything the AC'97 played to a file, so
 # the question "does the driver work?" becomes a question about bytes: how much

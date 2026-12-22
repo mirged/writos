@@ -1,6 +1,6 @@
 //! The boot launcher.
 //!
-//! Somebody has to hand out the first capability, and in NodeOS that somebody
+//! Somebody has to hand out the first capability, and in WritOS that somebody
 //! is a hundred lines of kernel code that runs once. It reads the boot modules
 //! the loader placed in memory, decides what each is allowed to do, and starts
 //! them with exactly those capabilities and nothing else.
@@ -18,8 +18,8 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use nodeos_abi::message::{BootstrapMessage, KIND_BOOTSTRAP};
-use nodeos_abi::{proto, HandleValue};
+use writos_abi::message::{BootstrapMessage, KIND_BOOTSTRAP};
+use writos_abi::{proto, HandleValue};
 
 use crate::boot::BootInfo;
 use crate::ipc::message::Message;
@@ -211,7 +211,7 @@ fn launch_rank(name: &str) -> u32 {
 /// Introduce `client` to an already-launched `service`, returning the client's
 /// end of the new channel.
 ///
-/// This is the only way a NodeOS program ever reaches a service it was not
+/// This is the only way a WritOS program ever reaches a service it was not
 /// born holding: somebody who already had the authority to talk to it makes
 /// the introduction. Here that somebody is the boot launcher, because the
 /// alternative at boot is a name server that nothing has a handle to yet.
@@ -254,7 +254,7 @@ pub unsafe fn launch_boot_modules(boot_info: &BootInfo, devices: &BootDevices) -
         // and the direct map covers it, so the bytes are stable and readable.
         let bytes = unsafe { core::slice::from_raw_parts(pointer, module.len()) };
 
-        if bytes.len() >= nodeos_abi::nxf::MAGIC.len() && bytes[..4] == nodeos_abi::nxf::MAGIC {
+        if bytes.len() >= writos_abi::nxf::MAGIC.len() && bytes[..4] == writos_abi::nxf::MAGIC {
             images.push((module.name, bytes));
         } else {
             crate::info!("module {:?} is data ({} KiB)", module.name, module.len() / 1024);
@@ -470,7 +470,7 @@ fn launch_one(name: &str, bytes: &[u8], extra_handles: Vec<Handle>) -> Result<La
         .install_object(thread.clone(), Rights::THREAD_DEFAULT)
         .map_err(|_| LoadError::NoMemory)?;
 
-    let info = nodeos_abi::proto::Encoded::new(BootstrapMessage {
+    let info = writos_abi::proto::Encoded::new(BootstrapMessage {
         version: 1,
         granted_caps: granted.0,
         process: HandleValue(process_handle.0),
@@ -638,7 +638,7 @@ pub fn grant(target: &Launched, handle: Handle) -> Option<crate::obj::HandleValu
 
 /// Wait for every launched process to terminate, then report.
 ///
-/// Used by the `nodeos.autotest` boot mode so that a boot has an *exit status*
+/// Used by the `writos.autotest` boot mode so that a boot has an *exit status*
 /// rather than a log that something else has to interpret. A system whose
 /// correctness can only be established by grepping is a system whose
 /// correctness nobody checks.

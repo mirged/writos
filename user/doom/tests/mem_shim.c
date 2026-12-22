@@ -1,4 +1,4 @@
-/* Stands in for libnode/src/rt.rs, which owns these names in the real build. */
+/* Stands in for libwrit/src/rt.rs, which owns these names in the real build. */
 #include <stddef.h>
 void *memcpy(void *d, const void *s, size_t n){unsigned char*a=d;const unsigned char*b=s;while(n--)*a++=*b++;return d;}
 void *memmove(void *d, const void *s, size_t n){unsigned char*a=d;const unsigned char*b=s;if(a<b){while(n--)*a++=*b++;}else{a+=n;b+=n;while(n--)*--a=*--b;}return d;}

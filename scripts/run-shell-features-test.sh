@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS and check the shell's variables, chaining, redirection and file
+# Boot WritOS and check the shell's variables, chaining, redirection and file
 # commands. Every check writes its result into a file with `>` or `>>`, and
 # the host reads the disk back (scripts/disk) afterwards, so the test reads what
 # the shell actually did rather than what it drew on the screen.

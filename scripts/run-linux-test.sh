@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS and run unmodified Linux binaries -- built on the host by
+# Boot WritOS and run unmodified Linux binaries -- built on the host by
 # scripts/build-linux-tests.sh, never relinked -- through `linux`, the loader
 # that maps them and hands their `syscall` instructions to liblx
 # (docs/HOI4.md, M1). liblx mirrors their stdout into the kernel log as

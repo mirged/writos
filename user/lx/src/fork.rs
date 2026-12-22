@@ -24,8 +24,8 @@
 
 use core::sync::atomic::{AtomicBool, Ordering};
 
-use nodeos_abi::types::UpcallFrame;
-use nodeos_abi::Syscall;
+use writos_abi::types::UpcallFrame;
+use writos_abi::Syscall;
 
 use crate::errno::*;
 
@@ -80,7 +80,7 @@ extern "C" {
 
 fn close(handle: u64) {
     // SAFETY: scalar argument.
-    unsafe { libnode::sys::syscall1(Syscall::CapabilityClose, handle) };
+    unsafe { libwrit::sys::syscall1(Syscall::CapabilityClose, handle) };
 }
 
 /// Fork, resuming the child from `frame` with `rax = 0` (on `stack`, when
@@ -98,8 +98,8 @@ fn fork_locked(frame: &UpcallFrame, stack: u64, ctid: u64) -> i64 {
     let name = b"fork";
     // Every class this process holds: the kernel grants no more.
     // SAFETY: the name is a live buffer of the given length.
-    let raw = unsafe { libnode::sys::syscall3(Syscall::ProcessCreate, name.as_ptr() as u64, name.len() as u64, u32::MAX as u64) };
-    let child = match libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall3(Syscall::ProcessCreate, name.as_ptr() as u64, name.len() as u64, u32::MAX as u64) };
+    let child = match libwrit::sys::status(raw) {
         Ok(handle) => handle as u64,
         Err(error) => return -from_error(error),
     };
@@ -125,21 +125,21 @@ fn fork_locked(frame: &UpcallFrame, stack: u64, ctid: u64) -> i64 {
 
     let reopened = crate::fs::fork_prepare();
     // SAFETY: scalar argument.
-    let raw = unsafe { libnode::sys::syscall1(Syscall::ProcessCloneInto, child) };
+    let raw = unsafe { libwrit::sys::syscall1(Syscall::ProcessCloneInto, child) };
     crate::fs::fork_finish(reopened);
-    if let Err(error) = libnode::sys::status(raw) {
+    if let Err(error) = libwrit::sys::status(raw) {
         close(child);
         return -from_error(error);
     }
 
     // The thread's stack is set by `__lx_fork_child` itself.
     // SAFETY: scalar arguments; a null parameter block means the default class.
-    let raw = unsafe { libnode::sys::syscall4(Syscall::ThreadCreate, child, __lx_fork_child as unsafe extern "C" fn() as usize as u64, 0, 0) };
-    match libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall4(Syscall::ThreadCreate, child, __lx_fork_child as unsafe extern "C" fn() as usize as u64, 0, 0) };
+    match libwrit::sys::status(raw) {
         Ok(thread) => close(thread as u64),
         Err(error) => {
             // SAFETY: scalar arguments; the child never ran.
-            unsafe { libnode::sys::syscall2(Syscall::ProcessKill, child, 1) };
+            unsafe { libwrit::sys::syscall2(Syscall::ProcessKill, child, 1) };
             close(child);
             return -from_error(error);
         }
@@ -157,7 +157,7 @@ extern "C" fn child_setup() -> *const UpcallFrame {
     let tp = state.frame._reserved;
     // The FS base first: liblx finds the thread's records by it.
     // SAFETY: scalar arguments; 0 is the calling thread.
-    unsafe { libnode::sys::syscall2(Syscall::ThreadSetFsBase, 0, tp) };
+    unsafe { libwrit::sys::syscall2(Syscall::ThreadSetFsBase, 0, tp) };
     crate::set_pid(state.pid, state.parent);
     // The copy of the parent's handle to this process stays open: it is
     // what keeps this process alive. A thread holds its process only

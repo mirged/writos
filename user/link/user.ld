@@ -1,4 +1,4 @@
-/* NodeOS userspace image layout.
+/* WritOS userspace image layout.
  *
  * Linked at the base of the program window (see `mm::layout`). The image is
  * position dependent: NXF supports relocations, but a research OS gains more

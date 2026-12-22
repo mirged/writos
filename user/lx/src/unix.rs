@@ -14,16 +14,16 @@ use alloc::collections::VecDeque;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use libnode::sync::SpinLock;
-use nodeos_abi::types::{MapFlags, MapWindow};
-use nodeos_abi::Syscall;
+use libwrit::sync::SpinLock;
+use writos_abi::types::{MapFlags, MapWindow};
+use writos_abi::Syscall;
 
 use crate::errno::*;
 use crate::fs::Entry;
 
 /// Where liblx's compositor listens: `$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY`
 /// with the defaults the `linux` loader puts in the environment.
-pub const WAYLAND_PATH: &[u8] = b"/run/nodeos/wayland-0";
+pub const WAYLAND_PATH: &[u8] = b"/run/writos/wayland-0";
 
 /// One direction of a connection: bytes, and descriptors passed with them.
 #[derive(Default)]
@@ -195,14 +195,14 @@ pub struct Memfd {
 impl Drop for Memfd {
     fn drop(&mut self) {
         // SAFETY: scalar argument; mappings keep the object alive.
-        unsafe { libnode::sys::syscall1(Syscall::CapabilityClose, self.vmo) };
+        unsafe { libwrit::sys::syscall1(Syscall::CapabilityClose, self.vmo) };
     }
 }
 
 pub fn memfd_create() -> Result<Memfd, i64> {
     // SAFETY: scalar arguments.
-    let raw = unsafe { libnode::sys::syscall2(Syscall::MemoryAllocate, MEMFD_CAPACITY, 0) };
-    match libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall2(Syscall::MemoryAllocate, MEMFD_CAPACITY, 0) };
+    match libwrit::sys::status(raw) {
         Ok(vmo) => Ok(Memfd { vmo: vmo as u64, size: 0, offset: 0 }),
         Err(error) => Err(from_error(error)),
     }
@@ -226,8 +226,8 @@ pub fn map(memfd: &Memfd, len: u64, offset: u64, writable: bool) -> i64 {
     let flags = if writable { MapFlags::READ.or(MapFlags::WRITE) } else { MapFlags::READ };
     let encoded = flags.0 as u64 | ((MapWindow::Heap as u64) << 16);
     // SAFETY: scalar arguments.
-    let raw = unsafe { libnode::sys::syscall6(Syscall::MemoryMap, 0, memfd.vmo, offset, len, encoded, 0) };
-    match libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall6(Syscall::MemoryMap, 0, memfd.vmo, offset, len, encoded, 0) };
+    match libwrit::sys::status(raw) {
         Ok(base) => base,
         Err(error) => -from_error(error),
     }
@@ -245,9 +245,9 @@ pub fn transfer(memfd: &mut Memfd, buf: *mut u8, len: usize, write: bool) -> i64
     }
     // SAFETY: `buf` has `len` bytes by the caller's contract.
     let raw = unsafe {
-        libnode::sys::syscall6(Syscall::MemoryTransfer, memfd.vmo, memfd.offset, buf as u64, len as u64, write as u64, 0)
+        libwrit::sys::syscall6(Syscall::MemoryTransfer, memfd.vmo, memfd.offset, buf as u64, len as u64, write as u64, 0)
     };
-    match libnode::sys::status(raw) {
+    match libwrit::sys::status(raw) {
         Ok(_) => {
             memfd.offset += len as u64;
             if write {

@@ -22,17 +22,17 @@ mod manage;
 mod mouse;
 use alloc::{string::String, vec::Vec};
 use libdraw::Canvas;
-use libnode::abi::{
+use libwrit::abi::{
     message::MessageFlags,
     proto::{self, wm_button, wm_event, wm_mod},
     types::{MapFlags, MapWindow},
     Rights, Signals,
 };
-use libnode::device::Device;
-use libnode::mem::{Mapping, Vmo};
-use libnode::wait::wait_any;
-use libnode::{println, Channel, Env, Error, Message};
-libnode::main! { fn main(env: Env) -> i32 { run(env) } }
+use libwrit::device::Device;
+use libwrit::mem::{Mapping, Vmo};
+use libwrit::wait::wait_any;
+use libwrit::{println, Channel, Env, Error, Message};
+libwrit::main! { fn main(env: Env) -> i32 { run(env) } }
 
 /// The most windows the display holds at once, across every client.
 const MAX_WINDOWS: usize = 64;
@@ -275,7 +275,7 @@ fn ack(d: &Display, c: usize, m: &Message) {
 }
 /// A shared memory object of `width` x `height` pixels, mapped here, and a
 /// handle to it for the client.
-pub(crate) fn allocate(width: u32, height: u32) -> Result<(Canvas, Mapping, Vmo, libnode::Handle), Error> {
+pub(crate) fn allocate(width: u32, height: u32) -> Result<(Canvas, Mapping, Vmo, libwrit::Handle), Error> {
     let pitch = width * 4;
     let size = pitch as u64 * height as u64;
     let vmo = Vmo::create(size, false)?;

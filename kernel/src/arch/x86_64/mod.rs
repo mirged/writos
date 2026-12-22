@@ -1,7 +1,7 @@
 //! x86-64 architecture support.
 //!
 //! Everything in this module is, by construction, the only part of the kernel
-//! allowed to know that the machine is an x86-64. The rest of NodeOS talks to
+//! allowed to know that the machine is an x86-64. The rest of WritOS talks to
 //! it through this module's exported surface.
 
 pub mod apic;

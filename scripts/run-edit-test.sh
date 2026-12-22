@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS, edit a new file with the windowed editor, save it, and read the
+# Boot WritOS, edit a new file with the windowed editor, save it, and read the
 # result back off the same disk on the host (scripts/disk).
 #
 # The editor is a compositor client now, so this also checks the windowing

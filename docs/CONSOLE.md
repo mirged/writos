@@ -15,7 +15,7 @@ Input is polled before frame messages, preventing a fast rendering client from
 starving the keyboard. Meta+Q asks an application to close; the base console is
 protected from that shortcut. Meta/Scroll Lock cycles sessions.
 
-`libnode::session::launch` reads NXF data directly into a VMO in 32 KiB chunks
+`libwrit::session::launch` reads NXF data directly into a VMO in 32 KiB chunks
 and introduces a private display endpoint for each child. The shell waits on
 `PROCESS_TERMINATED`, giving foreground apps exclusive use of the console input
 path and preventing overlapping prompts. Process exit status is not currently
@@ -71,8 +71,8 @@ console session. Atlas regeneration uses `scripts/build-terminal-font.py` and
 system FreeType; ordinary builds need neither host fonts nor FreeType.
 
 The text grid is a small VT100/xterm-style terminal, described exactly by
-the `nodeos` terminfo entry (`tools/terminfo/nodeos.ti`; the shell sets
-`TERM=nodeos`): cursor addressing and motion, erase in line and display,
+the `writos` terminfo entry (`tools/terminfo/writos.ti`; the shell sets
+`TERM=writos`): cursor addressing and motion, erase in line and display,
 insert and delete of characters and lines, a scrolling region, the
 alternate screen (`?1049`), cursor visibility, saved cursor, SGR colours
 (16, 256 and direct RGB; bold, dim, reverse) and the DEC line-drawing set.

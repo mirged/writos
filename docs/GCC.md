@@ -1,6 +1,6 @@
-# GCC on NodeOS
+# GCC on WritOS
 
-GCC 14.2 and binutils 2.43.1 run on NodeOS. At the shell:
+GCC 14.2 and binutils 2.43.1 run on WritOS. At the shell:
 
 ```
 /home> cd /tmp
@@ -55,8 +55,8 @@ Images up to 256 MiB load this way.
 `ccXXXXXX.cdtor.c`, which is not 8.3. The filesystem now creates long names:
 the LFN entries, then a unique `NAME~N.EXT` alias, all in one sector so that
 `unlink` removes them together. `make test-fat-read` covers it, and
-`make test-gcc` reads a long name NodeOS wrote back on the host. (The disk
-is now NodeFS, docs/FILESYSTEM.md, which has no 8.3 names at all; this
+`make test-gcc` reads a long name WritOS wrote back on the host. (The disk
+is now WritFS, docs/FILESYSTEM.md, which has no 8.3 names at all; this
 applies when the disk is FAT.)
 
 **Starting programs (liblx, `user/lx/src/spawn.rs`).** musl's `posix_spawn`
@@ -64,7 +64,7 @@ calls `__clone(child, stack, CLONE_VM|CLONE_VFORK)`. liblx answers it the way
 docs/MUSL.md §4.3 planned. It saves the caller's callee-saved registers, its
 descriptor table and working directory, then runs `child` on the stack it was
 given. When the child calls `execve`, liblx launches the NXF with
-`libnode::session::launch`, puts the parent's state back and returns the new
+`libwrit::session::launch`, puts the parent's state back and returns the new
 pid from `__clone`. A child that `_exit`s instead, because the exec failed,
 becomes a child that has already exited. `wait4` waits for
 `PROCESS_TERMINATED` and reads the exit code. A fault (code -11) reads as
@@ -72,18 +72,18 @@ becomes a child that has already exited. `wait4` waits for
 to report an exec failure. `execve` outside a spawn runs the program as a
 child and exits with its status.
 
-**Linking (`user/gcc/collect-ld.c`, the `specs` file).** NodeOS runs NXF, not
+**Linking (`user/gcc/collect-ld.c`, the `specs` file).** WritOS runs NXF, not
 ELF. collect2 prefers a `collect-ld` in the compiler's directory to `ld`, so
 that is where packing happens. The `specs` file in the package's `lib/gcc/...` sets up
-the NodeOS link: no crt files (liblx's `_start` is the entry point), the
+the WritOS link: no crt files (liblx's `_start` is the entry point), the
 `lx.ld` layout, and `-lc -llx -lgcc`.
 
-**nxfpack on NodeOS.** The same `tools/nxfpack` source, built as a std Rust
+**nxfpack on WritOS.** The same `tools/nxfpack` source, built as a std Rust
 program for `x86_64-unknown-linux-musl` and linked by `scripts/lx-cc`. For
-that to link, liblx's own Rust runtime (libnode, core, alloc, compiler
+that to link, liblx's own Rust runtime (libwrit, core, alloc, compiler
 builtins) is now private to it: `make lx` partial-links liblx into one object
 and keeps only `_start`, `__lx_syscall`, `__lx_clone` and
-`__lx_clone_resume` global. Any std Rust program can be built for NodeOS the
+`__lx_clone_resume` global. Any std Rust program can be built for WritOS the
 same way.
 
 ## How it is built (`scripts/build-gcc.sh`)
@@ -92,10 +92,10 @@ same way.
    `x86_64-linux-musl` against `build/sysroot`, into `build/xgcc`. This exists
    to produce a libstdc++ for musl, which `cc1` links against. Its sysroot's
    `crt1.o` carries a stub `__lx_syscall` so that configure's link tests pass.
-   No NodeOS program links that `crt1.o`.
+   No WritOS program links that `crt1.o`.
 2. **native**: binutils and GCC again as a Canadian cross (build: this
    machine, host = target: `x86_64-linux-musl`). They are compiled by stage
-   1 through wrappers in `build/gcc/tools` that link the NodeOS way: `lx.ld`,
+   1 through wrappers in `build/gcc/tools` that link the WritOS way: `lx.ld`,
    musl, liblx, libgcc, plus libstdc++ for C++.
 3. **install**: `build/gcc/disk/gcc`, the tree that goes onto the disk. Every
    program is stripped and packed as NXF under its usual name. The tree also

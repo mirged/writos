@@ -15,7 +15,7 @@ use super::port;
 /// I/O port of QEMU's `isa-debug-exit` device, as configured in the Makefile.
 pub const DEBUG_EXIT_PORT: u16 = 0xF4;
 
-/// Status codes NodeOS reports through the debug-exit device.
+/// Status codes WritOS reports through the debug-exit device.
 ///
 /// QEMU exits with `(value << 1) | 1`, so these become 33 and 35.
 pub mod status {

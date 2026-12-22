@@ -165,11 +165,11 @@ fn memory_objects_and_cow() {
     check!(vmo.size() == 16 * 4096, "vmo size wrong");
     check!(vmo.committed_pages() == 0, "a fresh vmo committed pages eagerly");
 
-    vmo.write(4096, b"nodeos").expect("vmo write");
+    vmo.write(4096, b"writos").expect("vmo write");
     check!(vmo.committed_pages() == 1, "write committed the wrong number of pages");
     let mut buffer = [0u8; 6];
     vmo.read(4096, &mut buffer).expect("vmo read");
-    check!(&buffer == b"nodeos", "vmo read did not return what was written");
+    check!(&buffer == b"writos", "vmo read did not return what was written");
 
     // Uncommitted pages read as zero without committing.
     let mut zeros = [0xFFu8; 8];

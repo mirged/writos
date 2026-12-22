@@ -1,4 +1,4 @@
-//! The Rust standard library on NodeOS, end to end.
+//! The Rust standard library on WritOS, end to end.
 //!
 //!   stdtest                run the checks below
 //!   stdtest echo           copy stdin to stdout upper-cased, note on stderr
@@ -44,7 +44,7 @@ fn main() {
     }
     let me = args[0].clone();
 
-    println!("rust: hello from Rust std on NodeOS");
+    println!("rust: hello from Rust std on WritOS");
 
     // Collections, formatting, floats.
     let mut words: HashMap<&str, usize> = HashMap::new();
@@ -141,7 +141,7 @@ fn main() {
     println!(
         "command: status={} captured hello: {}",
         output.status.code().unwrap_or(-1),
-        stdout.contains("hello from musl on NodeOS")
+        stdout.contains("hello from musl on WritOS")
     );
 
     // Both directions, with stdout and stderr kept apart.

@@ -26,7 +26,7 @@ The Unix hierarchy sorts files by **type**: programs in `bin`, libraries in
 `lib`, settings in `etc`, data in `share`, all split again across `/`,
 `/usr` and `/usr/local`, with `/var` for anything that changes. That made
 sense for a multi-user machine where the question was "which disk is
-mounted read-only, and which partition do the users get". NodeOS has neither
+mounted read-only, and which partition do the users get". WritOS has neither
 users nor ambient authority, so this layout answers different questions.
 
 **1. Directories are sorted by who writes them.** There are four writers,
@@ -72,7 +72,7 @@ GCC's package is relocatable (its driver finds its parts relative to
 itself), so it would work anywhere, but this is where it lives.
 
 **5. Services are not commands.** The boot set (init, fs, console, display,
-audio, net, shell) are the processes NodeOS is made of. Their images are in
+audio, net, shell) are the processes WritOS is made of. Their images are in
 `/system/boot`, off `$PATH`, so typing `fs` at the shell does nothing and
 completion never offers it. `run /system/boot/init.nxf` still starts one,
 by path, on purpose.
@@ -84,8 +84,8 @@ and `/proc/self` to *capabilities*. The disk has no `/svc`, `/dev` or
 another.
 
 **7. Lower case, whole words.** No `usr`, `etc`, `var`, `opt` or `sbin`:
-each was an abbreviation for a distinction NodeOS does not make. Names on
-the disk are lower case because NodeFS compares them ignoring case
+each was an abbreviation for a distinction WritOS does not make. Names on
+the disk are lower case because WritFS compares them ignoring case
 (docs/FILESYSTEM.md) and keeps what it was given, so lower case is what
 `ls` should show. It also spares GCC from reading `HELLO.C` as C++.
 

@@ -13,17 +13,17 @@ mod surface;
 
 use alloc::collections::VecDeque;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto::{self, wm_event};
-use libnode::abi::types::{MapFlags, MapWindow};
-use libnode::abi::Signals;
-use libnode::mem::Vmo;
-use libnode::wait::wait_any;
-use libnode::{println, Channel, Env, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto::{self, wm_event};
+use libwrit::abi::types::{MapFlags, MapWindow};
+use libwrit::abi::Signals;
+use libwrit::mem::Vmo;
+use libwrit::wait::wait_any;
+use libwrit::{println, Channel, Env, Message};
 
 use surface::Surface;
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -250,7 +250,7 @@ fn handle_event(
                 if let Some(client) = client {
                     if let Some(state) = input.line.take() {
                         let mut reply = Message::new(proto::reply_kind(proto::CONSOLE_READ_LINE))
-                            .with_payload(&proto::encode_error(libnode::Error::Cancelled));
+                            .with_payload(&proto::encode_error(libwrit::Error::Cancelled));
                         reply.flags = MessageFlags::ERROR;
                         let _ = client.reply(&state.request, reply);
                     }
@@ -325,7 +325,7 @@ fn handle_event(
                 MapWindow::Shared,
             ) else {
                 println!("console: failed to map the resized surface; exiting");
-                libnode::exit(1);
+                libwrit::exit(1);
             };
             // SAFETY: the mapping covers the whole object and nothing else here
             // maps it.
@@ -335,7 +335,7 @@ fn handle_event(
             screen.commit(wm);
             println!("console: resized to {width}x{height}");
         }
-        wm_event::CLOSE => libnode::exit(0),
+        wm_event::CLOSE => libwrit::exit(0),
         other => println!("console: unknown display broker event kind {other}"),
     }
 }
@@ -372,7 +372,7 @@ fn handle_request(
                     .with_payload(proto::Encoded::new(key).bytes()),
                 None => {
                     let mut reply = Message::new(proto::reply_kind(message.kind))
-                        .with_payload(&proto::encode_error(libnode::Error::ShouldWait));
+                        .with_payload(&proto::encode_error(libwrit::Error::ShouldWait));
                     reply.flags = MessageFlags::ERROR;
                     reply
                 }
@@ -414,7 +414,7 @@ fn handle_request(
                 );
             } else {
                 let mut reply = Message::new(proto::reply_kind(message.kind))
-                    .with_payload(&proto::encode_error(libnode::Error::InvalidArgument));
+                    .with_payload(&proto::encode_error(libwrit::Error::InvalidArgument));
                 reply.flags = MessageFlags::ERROR;
                 let _ = client.reply(&message, reply);
             }
@@ -451,7 +451,7 @@ fn handle_request(
             let mut reply = Message::new(proto::reply_kind(other));
             reply.flags = MessageFlags::ERROR;
             reply.payload =
-                alloc::vec::Vec::from(proto::encode_error(libnode::Error::InvalidArgument));
+                alloc::vec::Vec::from(proto::encode_error(libwrit::Error::InvalidArgument));
             let _ = client.reply(&message, reply);
         }
     }

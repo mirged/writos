@@ -13,9 +13,9 @@ tests/stress/run.sh --list                         # names and descriptions
 `make test-stress` builds `build/stress/stress.nxf`, then `tests/stress/run.sh`
 does the following for each case:
 
-1. copies the base disk (`$(DISK)`, NodeFS or FAT) to `build/stress/disk.img` and puts `stress.nxf` on
+1. copies the base disk (`$(DISK)`, WritFS or FAT) to `build/stress/disk.img` and puts `stress.nxf` on
    the copy, so the real disk image is never modified;
-2. boots `build/nodeos.iso` with that disk and types
+2. boots `build/writos.iso` with that disk and types
    `run /tmp/stress.nxf <case>` at the shell;
 3. waits for a verdict, a kernel panic, the guest dying, or a timeout;
 4. if the case returned, runs `run /tmp/stress.nxf alive` to confirm that the
@@ -29,7 +29,7 @@ does the following for each case:
 
 Logs are kept in `build/stress/<case>.log`. The script exits non-zero unless
 every case passes. Each case documents a weakness found in an audit; its fix
-turns it PASS. Status (2026-12-17), on a NodeFS disk:
+turns it PASS. Status (2026-12-17), on a WritFS disk:
 
 | Weakness | Cases | Status |
 |---|---|---|

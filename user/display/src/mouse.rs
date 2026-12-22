@@ -13,7 +13,7 @@
 //! Bit 3 of the first byte is always set, which is how a decoder that lost a
 //! byte finds the start of the next packet.
 
-use nodeos_abi::proto::wm_button;
+use writos_abi::proto::wm_button;
 
 /// The pointer after a packet: where it is and which buttons are down.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

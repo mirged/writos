@@ -12,10 +12,10 @@
 
 use alloc::vec::Vec;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::{proto, Signals, WaitItem};
-use libnode::process::Process;
-use libnode::{Channel, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::{proto, Signals, WaitItem};
+use libwrit::process::Process;
+use libwrit::{Channel, Error, Message};
 
 use crate::files;
 use crate::syntax::RedirectKind;
@@ -116,7 +116,7 @@ fn run_inner(
     crate::clear_interrupt(console);
     let (served, handed) = Channel::create()?;
     let launched =
-        libnode::session::launch(&handed, fs, display, audio, network, path, args, environment);
+        libwrit::session::launch(&handed, fs, display, audio, network, path, args, environment);
     // The program holds its own duplicate; ours would keep the channel open
     // after it exits.
     drop(handed);
@@ -129,7 +129,7 @@ fn run_inner(
             return Err(error);
         }
     };
-    libnode::println!("shell: foreground {path} (redirected)");
+    libwrit::println!("shell: foreground {path} (redirected)");
 
     let mut captured = Vec::new();
     let mut capture_overflow = false;
@@ -144,7 +144,7 @@ fn run_inner(
             },
             WaitItem { handle: console.handle().raw(), wanted: proto::CONSOLE_INTERRUPT_SIGNAL, observed: 0, _reserved: 0 },
         ];
-        if libnode::wait(&mut items, 0).is_err() {
+        if libwrit::wait(&mut items, 0).is_err() {
             break;
         }
         // Serve what is queued before noticing an exit, so nothing written
@@ -198,7 +198,7 @@ fn open_output(fs: &Channel, path: &str, append: bool) -> Result<Output, Error> 
 
 fn finish(fs: &Channel, output: Output) {
     files::close(fs, output.node);
-    libnode::println!("shell: wrote {} bytes to {}", output.offset, output.path);
+    libwrit::println!("shell: wrote {} bytes to {}", output.offset, output.path);
 }
 
 fn serve(

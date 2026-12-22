@@ -1,6 +1,6 @@
 //! nodeboot: put the boot display on the monitor that is plugged in.
 //!
-//! NodeOS draws into the framebuffer the boot loader leaves behind, which on
+//! WritOS draws into the framebuffer the boot loader leaves behind, which on
 //! a UEFI machine is whatever GOP (Graphics Output Protocol) instance GRUB
 //! happens to find first. On a laptop with two GPUs that is the integrated
 //! one, driving the built-in panel -- and on most gaming laptops the HDMI
@@ -19,10 +19,10 @@
 //! 4. picks the external monitor's GOP (or keeps the built-in screen, if told
 //!    to) and disconnects every other GPU's, so that GRUB -- and through it
 //!    the kernel -- can only find the one that was picked;
-//! 5. writes what it saw to `\EFI\NODEOS\NODEBOOT.LOG` on the USB stick and
-//!    starts GRUB from `\EFI\NODEOS\GRUBX64.EFI`.
+//! 5. writes what it saw to `\EFI\WRITOS\NODEBOOT.LOG` on the USB stick and
+//!    starts GRUB from `\EFI\WRITOS\GRUBX64.EFI`.
 //!
-//! `\EFI\NODEOS\DISPLAY.CFG` holds `auto` (the default: an external monitor
+//! `\EFI\WRITOS\DISPLAY.CFG` holds `auto` (the default: an external monitor
 //! if one answered), `external` or `internal`; pressing E or I during the
 //! countdown does the same for one boot.
 
@@ -461,7 +461,7 @@ fn root_dir() -> Option<*mut File> {
 
 fn read_setting() -> Choice {
     let Some(root) = root_dir() else { return Choice::Auto };
-    let name: [u16; 40] = wide("\\EFI\\NODEOS\\DISPLAY.CFG");
+    let name: [u16; 40] = wide("\\EFI\\WRITOS\\DISPLAY.CFG");
     let mut file: *mut File = null_mut();
     // SAFETY: firmware file protocol.
     unsafe {
@@ -484,7 +484,7 @@ fn read_setting() -> Choice {
 
 fn write_log() {
     let Some(root) = root_dir() else { return };
-    let name: [u16; 40] = wide("\\EFI\\NODEOS\\NODEBOOT.LOG");
+    let name: [u16; 40] = wide("\\EFI\\WRITOS\\NODEBOOT.LOG");
     let mut file: *mut File = null_mut();
     // SAFETY: firmware file protocol; the log buffer is this program's.
     unsafe {
@@ -575,7 +575,7 @@ fn start_grub() -> Status {
             }
             length += node_length;
         }
-        let file: [u16; 32] = wide("\\EFI\\NODEOS\\GRUBX64.EFI");
+        let file: [u16; 32] = wide("\\EFI\\WRITOS\\GRUBX64.EFI");
         let chars = file.iter().position(|&unit| unit == 0).unwrap_or(0) + 1;
         let file_node = 4 + chars * 2;
         let mut path: *mut c_void = null_mut();
@@ -600,7 +600,7 @@ fn start_grub() -> Status {
         let mut grub: Handle = null_mut();
         let status = (boot().load_image)(false, image(), path as *mut DevicePath, null_mut(), 0, &mut grub);
         if is_error(status) {
-            say!("nodeboot: cannot load \\EFI\\NODEOS\\GRUBX64.EFI ({status:#x})\n");
+            say!("nodeboot: cannot load \\EFI\\WRITOS\\GRUBX64.EFI ({status:#x})\n");
             return status;
         }
         (boot().start_image)(grub, null_mut(), null_mut())
@@ -618,7 +618,7 @@ extern "efiapi" fn efi_main(handle: Handle, table: *mut SystemTable) -> Status {
     // may wait longer than that.
     (boot().set_watchdog_timer)(0, 0, 0, null());
 
-    say!("\nnodeboot: choosing a display for NodeOS\n");
+    say!("\nnodeboot: choosing a display for WritOS\n");
     let mut gops = [None; MAX_GOPS];
     all_gops(&mut gops);
     let before = gops.iter().flatten().filter(|gop| !gop.gpu.is_null()).count();

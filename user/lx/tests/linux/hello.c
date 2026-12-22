@@ -1,6 +1,6 @@
 /* An ordinary Linux program, built on the host with the host's glibc and
- * nothing NodeOS-specific (scripts/build-linux-tests.sh), as a static
- * executable and a static PIE. NodeOS runs it unmodified through `linux`:
+ * nothing WritOS-specific (scripts/build-linux-tests.sh), as a static
+ * executable and a static PIE. WritOS runs it unmodified through `linux`:
  * every `syscall` instruction in glibc becomes an upcall into liblx.
  *
  *   hello [args...] */

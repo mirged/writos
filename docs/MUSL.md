@@ -1,16 +1,16 @@
-# musl on NodeOS
+# musl on WritOS
 
-The goal is that most Linux programs build and run on NodeOS without changes to
-their source: `./configure && make` against a NodeOS toolchain, then `run` the
+The goal is that most Linux programs build and run on WritOS without changes to
+their source: `./configure && make` against a WritOS toolchain, then `run` the
 result from the shell. This document is the plan for getting there. It covers
-what the work involves, the order to do it in, and which parts of NodeOS have to
+what the work involves, the order to do it in, and which parts of WritOS have to
 change, and why each change is still a mechanism rather than a return to Unix.
 
 ## Status
 
 Phase 1, plus the parts of phase 2 that a program without `fork` needs, is
 implemented. **Lua 5.4.7, cloned from github.com/lua/lua and compiled without
-changes, runs on NodeOS**, both from a script on the disk and as an interactive
+changes, runs on WritOS**, both from a script on the disk and as an interactive
 REPL at the console. So do pthreads, and **Rust programs using the standard
 library** (threads, `sync`, `time`, `fs`, `process`), built with
 `scripts/lx-cargo` (§5.1). `make test-lua` builds and checks all of them in
@@ -45,7 +45,7 @@ QEMU.
 What liblx answers today: `read`, `write`, `readv`, `writev`, `pread64` and
 `pwrite64`; `open`, `openat`, `close`, `lseek` and `ftruncate`; `stat`, `fstat`,
 `lstat` and `newfstatat`; `access` and `faccessat`; `getdents64`, `getcwd`,
-`chdir`, `mkdir`, `unlink`, `rmdir` and `rename` (atomic on NodeFS, by copying on FAT);
+`chdir`, `mkdir`, `unlink`, `rmdir` and `rename` (atomic on WritFS, by copying on FAT);
 `fsync`, `fdatasync` and `sync` (an `FS_SYNC` commit);
 `dup`, `dup2`, `dup3`, `fcntl`, `ioctl` (`TCGETS`, `TCSETS*`, `TIOCGWINSZ`,
 `FIONBIO`), `pipe2` and `poll`/`ppoll` (over files, the console, pipes and
@@ -87,7 +87,7 @@ so it needs nothing extra when §6 comes around.
 Change those seven and route every call to one function:
 
 ```c
-/* arch/x86_64/syscall_arch.h, NodeOS edition */
+/* arch/x86_64/syscall_arch.h, WritOS edition */
 long __lx_syscall(long n, long a, long b, long c, long d, long e, long f);
 
 static __inline long __syscall3(long n, long a1, long a2, long a3)
@@ -98,7 +98,7 @@ static __inline long __syscall3(long n, long a1, long a2, long a3)
 
 `__lx_syscall` is **liblx**: a Linux personality, linked into every program
 and running in that program's own address space, that answers Linux syscalls
-using NodeOS handles. musl keeps calling `SYS_openat` with a `struct stat`
+using WritOS handles. musl keeps calling `SYS_openat` with a `struct stat`
 laid out the way Linux lays it out. liblx turns that into an `FS_OPEN` message
 on the filesystem channel.
 
@@ -107,9 +107,9 @@ on the filesystem channel.
             |
           musl                 upstream, with 7 files patched
             |  __lx_syscall(SYS_openat, ...)
-          liblx                Linux personality, in-process, Rust, on libnode
+          liblx                Linux personality, in-process, Rust, on libwrit
             |  channel_call(fs, FS_OPEN, ...)
-     NodeOS syscalls           31 of them, unchanged numbering
+     WritOS syscalls           31 of them, unchanged numbering
             |
    kernel  /  fs, console, compositor, audio services
 ```
@@ -117,7 +117,7 @@ on the filesystem channel.
 ### Why this shape and not another
 
 * **Using Linux syscall numbers inside the process keeps the patch to musl
-  small.** The alternative is to give musl a NodeOS backend function by
+  small.** The alternative is to give musl a WritOS backend function by
   function: `open` calls the filesystem, `pthread_create` calls
   `thread_create`, and so on. Fuchsia started that way with a musl fork and
   ended up maintaining a different libc. Keeping Linux's syscall vocabulary as
@@ -128,7 +128,7 @@ on the filesystem channel.
   `struct stat`, `struct termios`, `sigset_t` and `ioctl` numbers are what
   autoconf probes and what programs hard-code. If they differ from Linux,
   something somewhere breaks.
-* **Running the translation in-process fits NodeOS.** liblx holds only the
+* **Running the translation in-process fits WritOS.** liblx holds only the
   handles the process was given. It is a library, not a server, so it has no
   more authority than the program it is linked into. "What can this Linux
   program do?" still has the same answer: the bootstrap message.
@@ -175,7 +175,7 @@ pthread test: 12 distinct syscalls
 
 So **about 50 syscalls run a complete Unix userland**, not the 341 distinct
 `SYS_` names musl mentions. They fall into five groups, and each group asks
-NodeOS for something different:
+WritOS for something different:
 
 | Group | Calls | Can liblx do it alone? |
 | --- | --- | --- |
@@ -196,7 +196,7 @@ to-do list for liblx.
 
 ## 3. What the kernel has to provide
 
-NodeOS today has no way to set a per-thread TLS pointer and no futex, and a
+WritOS today has no way to set a per-thread TLS pointer and no futex, and a
 process cannot read a child's exit code. Without the first two, musl's
 pthreads cannot work at all. The list below is everything the kernel needs to
 gain. Each item is a mechanism with no policy in it, and it is listed with the
@@ -295,22 +295,22 @@ simpler and contains no policy.
 
 ## 4. liblx, layer by layer
 
-liblx is a `no_std` Rust static library built on `libnode` and linked after
-`libc.a`. It is Rust because `libnode` is, because the protocols live in
-`nodeos-abi` as Rust structs, and because the C side of the tree (Doom) already
+liblx is a `no_std` Rust static library built on `libwrit` and linked after
+`libc.a`. It is Rust because `libwrit` is, because the protocols live in
+`writos-abi` as Rust structs, and because the C side of the tree (Doom) already
 links against Rust the same way.
 
 ### 4.0 Startup: from a bootstrap channel to `argc, argv, envp, auxv`
 
-A NodeOS process starts with one handle in `RDI`. musl expects a Linux
+A WritOS process starts with one handle in `RDI`. musl expects a Linux
 initial stack. liblx bridges the two without a startup file of its own, by
-reusing libnode's (`user/lx/src/start.rs`):
+reusing libwrit's (`user/lx/src/start.rs`):
 
-1. libnode's `_start` receives the bootstrap message, as it does for every
-   NodeOS program, and calls `__libnode_main`, which liblx defines. The message
+1. libwrit's `_start` receives the bootstrap message, as it does for every
+   WritOS program, and calls `__libwrit_main`, which liblx defines. The message
    carries the session channels (console, filesystem, then compositor and
    audio when present) and `argv`. A launcher that sets the bootstrap's
-   `ENVIRONMENT` flag follows it with the environment, which libnode keeps
+   `ENVIRONMENT` flag follows it with the environment, which libwrit keeps
    (`Env::vars`); the shell sends its exported variables, and liblx makes them
    `envp` and starts in their `PWD`. Later the message will also carry the
    inherited descriptor table (§4.2).
@@ -343,9 +343,9 @@ header. liblx reads `__ehdr_start` and points `AT_PHDR` at
   falls back to `mmap`, which it was designed to do.
 * `MAP_FIXED` becomes a `memory_map` with a hint. The address-space windows
   are a feature here: a non-PIE program linked at `0x400000` lands in the
-  program window exactly where `user.ld` already puts NodeOS programs.
+  program window exactly where `user.ld` already puts WritOS programs.
 
-**The red zone is fine.** NodeOS programs are built with `-mno-red-zone`, and
+**The red zone is fine.** WritOS programs are built with `-mno-red-zone`, and
 `user/doom/build.rs` explains why. That restriction protects *kernel* code.
 An interrupt taken in ring 3 switches to `TSS.RSP0` before pushing anything, so
 the user stack below `rsp` is never touched. musl and the programs built
@@ -433,7 +433,7 @@ memory. liblx implements that pattern as **spawn-on-exec**:
    pid. `_exit` in child mode makes the "child" exit immediately with that
    status.
 
-**Standard streams.** A NodeOS program's stdin, stdout and stderr are one
+**Standard streams.** A WritOS program's stdin, stdout and stderr are one
 console channel, not descriptors. When the pending child's descriptors 0 to 2
 are all the console, it gets the real console. Otherwise it gets a channel
 whose other end the parent serves (`user/lx/src/relay.rs`), as the shell does
@@ -576,7 +576,7 @@ what is still missing.
 
 ```
 build/sysroot/      musl headers and libc.a       scripts/build-musl.sh
-build/lx/liblx.a    liblx, libnode's mem* weak     make lx
+build/lx/liblx.a    liblx, libwrit's mem* weak     make lx
 scripts/lx-cc       host gcc, -nostdinc against the sysroot, -fno-pie;
                     links with lld and user/lx/lx.ld:
                     <objs> --start-group libc.a liblx.a --end-group libgcc.a
@@ -587,7 +587,7 @@ scripts/lx-cc       host gcc, -nostdinc against the sysroot, -fno-pie;
   upstream tarball pinned by hash, so moving to a new musl release means
   updating the hash and checking those files against upstream. The build fails
   if `libc.a` still contains a `syscall` instruction.
-* libnode defines `memcpy`, `memset` and the rest of its `rt.rs` because Rust
+* libwrit defines `memcpy`, `memset` and the rest of its `rt.rs` because Rust
   programs have no libc. A C program has one, so the copy of liblx it links
   has those symbols weakened (`objcopy --weaken-symbol`), and musl's
   optimised versions win.
@@ -598,10 +598,10 @@ scripts/lx-cc       host gcc, -nostdinc against the sysroot, -fno-pie;
   `nxfpack` translates them as it does today. Its `--cap` list for a POSIX
   program is the session set, and the launcher decides what to grant.
 * **A build-time check that matters:** disassemble the final image and fail if
-  any `syscall` instruction (`0f 05`) appears outside libnode and liblx
+  any `syscall` instruction (`0f 05`) appears outside libwrit and liblx
   (`scripts/build-lx-apps.sh` does this for every program it builds).
-  A Linux syscall number reaching the NodeOS kernel directly means the wrong
-  call with the wrong arguments (Linux 1 is `write`, NodeOS 1 is
+  A Linux syscall number reaching the WritOS kernel directly means the wrong
+  call with the wrong arguments (Linux 1 is `write`, WritOS 1 is
   `process_create`), and nothing stops it at runtime until K9 exists.
 * **Rust is included** (§5.1).
 
@@ -615,10 +615,10 @@ written to stdout and stderr as `lx: | <line>`. It also saves a screenshot to
 ### 5.1 Rust
 
 Rust's `x86_64-unknown-linux-musl` target links `std` against a musl
-`libc.a`, so a Rust program needs no NodeOS-specific code: `std` makes the
+`libc.a`, so a Rust program needs no WritOS-specific code: `std` makes the
 Linux system calls it would make on Linux, through musl, and liblx answers
 them. `scripts/lx-cargo` is `cargo` for that target with the link pointed at
-NodeOS's musl and liblx instead of the copy Rust ships:
+WritOS's musl and liblx instead of the copy Rust ships:
 
 ```sh
 rustup target add x86_64-unknown-linux-musl     # once
@@ -656,7 +656,7 @@ on the work above rather than replacing it.
 
 **Dynamic musl (phase 6): the Alpine ecosystem.** Alpine's packages are
 dynamically linked against musl's `libc.so`, which also serves as the dynamic
-linker (`/lib/ld-musl-x86_64.so.1`). If NodeOS ships a `libc.so` that is this
+linker (`/lib/ld-musl-x86_64.so.1`). If WritOS ships a `libc.so` that is this
 musl with liblx linked in, then an unmodified Alpine binary calls *our* libc,
 which uses the same functions, the same structure layouts and the same
 versioning, and runs. Its only contact with the kernel goes through our
@@ -671,7 +671,7 @@ binaries and Go programs carry their own `syscall` instructions. For those,
 add **syscall user dispatch** (K9), which is modelled on Linux's own
 `PR_SET_SYSCALL_USER_DISPATCH`. A process marked as a Linux personality may
 execute `syscall` only from inside one allowed text range, liblx's. A
-`syscall` from anywhere else is not dispatched as a NodeOS syscall. Instead the
+`syscall` from anywhere else is not dispatched as a WritOS syscall. Instead the
 kernel saves the frame and resumes the thread at liblx's registered handler,
 which calls `__lx_syscall` and returns with `rt_sigreturn`-style restoration.
 The loader maps liblx as a standalone position-independent blob into the
@@ -715,7 +715,7 @@ only liblx and the `net` service (`docs/NET.md`). `make test-net` and
   AF_INET TCP and UDP through the network service, which is what `curl` needs.
   Listening sockets, IPv6 and TLS are not there. (`AF_UNIX` is done, see the
   table above.)
-* **Users and permissions.** There are none, which is the point of NodeOS.
+* **Users and permissions.** There are none, which is the point of WritOS.
   `getuid` returns 0 so that programs which insist on root are satisfied,
   `setuid` succeeds as a no-op, and file modes are synthesized. Authority is
   still decided only by the handles the process holds.
@@ -738,9 +738,9 @@ only liblx and the `net` service (`docs/NET.md`). `make test-net` and
   through globals, returns from the function that called `vfork`, or calls
   non-async-signal-safe functions before `execve` is already undefined
   behaviour on Linux, but it often works there. Before phase 4, such programs
-  will fail on NodeOS.
+  will fail on WritOS.
 * **Syscall numbers collide.** A single stray `syscall` instruction from musl
-  makes an arbitrary NodeOS call. The build check in §5 is not optional.
+  makes an arbitrary WritOS call. The build check in §5 is not optional.
 * **Every request is a message round trip.** A `read` costs an IPC round trip
   where Linux makes a function call, which is the trade ARCHITECTURE.md §2
   already accepts. Programs that read a byte at a time through `stdio` are

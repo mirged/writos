@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Convert any video ffmpeg can read into a .BAP file for NodeOS's `video`.
+# Convert any video ffmpeg can read into a .BAP file for WritOS's `video`.
 #
 #   user/video/tools/encode.sh [options] INPUT OUTPUT.BAP
 #

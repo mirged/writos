@@ -5,7 +5,7 @@
 
 use core::arch::x86_64::{__cpuid_count, _rdtsc};
 
-use libnode::abi::types::GuestRegs;
+use libwrit::abi::types::GuestRegs;
 
 const BRAND_PADDING: u32 = u32::from_le_bytes(*b"    ");
 
@@ -17,7 +17,7 @@ pub struct CpuModel {
 
 fn xgetbv0() -> u64 {
     let (lo, hi): (u32, u32);
-    // SAFETY: NodeOS turns on OSXSAVE wherever XSAVE exists, and this is
+    // SAFETY: WritOS turns on OSXSAVE wherever XSAVE exists, and this is
     // only called when CPUID says it does.
     unsafe { core::arch::asm!("xgetbv", in("ecx") 0u32, out("eax") lo, out("edx") hi, options(nomem, nostack)) };
     ((hi as u64) << 32) | lo as u64
@@ -25,11 +25,11 @@ fn xgetbv0() -> u64 {
 
 /// Measure the TSC against the monotonic clock over about 50 ms.
 fn measure_tsc() -> u64 {
-    let start_ns = libnode::clock_ns();
+    let start_ns = libwrit::clock_ns();
     // SAFETY: rdtsc is unprivileged.
     let start = unsafe { _rdtsc() };
     crate::hv::sleep_until(start_ns + 50_000_000);
-    let end_ns = libnode::clock_ns();
+    let end_ns = libwrit::clock_ns();
     // SAFETY: as above.
     let end = unsafe { _rdtsc() };
     ((end - start) as u128 * 1_000_000_000 / (end_ns - start_ns).max(1) as u128) as u64
@@ -92,7 +92,7 @@ impl CpuModel {
                 1 => {
                     // XSAVEOPT, XSAVEC, XGETBV1; not XSAVES or XFD. EBX,
                     // the compacted size for XCR0 | XSS, is the host's:
-                    // NodeOS sets no supervisor state.
+                    // WritOS sets no supervisor state.
                     a &= 0b111;
                     (c, d) = (0, 0);
                 }

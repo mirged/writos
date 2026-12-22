@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS and run `curl`, built from upstream source against musl and liblx,
+# Boot WritOS and run `curl`, built from upstream source against musl and liblx,
 # as an ordinary Linux program: fetch a file from a server on the host, write it
 # to the disk, read it back, pull a quarter of a megabyte through the stack and
 # check it byte for byte, and then fetch a page from the internet.

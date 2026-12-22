@@ -1,6 +1,6 @@
-//! Wire protocols for the standard NodeOS services.
+//! Wire protocols for the standard WritOS services.
 //!
-//! A NodeOS "system call" for anything above the nine kernel primitives is a
+//! A WritOS "system call" for anything above the nine kernel primitives is a
 //! message on a channel. That means the protocols *are* the operating system's
 //! interface, and they belong in the ABI crate alongside the syscall numbers
 //! rather than in whichever service happens to implement them today.
@@ -184,7 +184,7 @@ pub const FS_CONNECT: u32 = 0x3010;
 /// Sent (not a request) to a listener: one connection. Handle array: its
 /// endpoint.
 pub const FS_SOCKET_CONNECTION: u32 = 0x3011;
-/// Snapshots of the whole volume (NodeFS only; FAT answers `NotSupported`).
+/// Snapshots of the whole volume (WritFS only; FAT answers `NotSupported`).
 /// Payload: one [`fs_snapshot`] operation byte, then a name for every
 /// operation but `LIST`. `LIST` replies with one line per snapshot, oldest
 /// first: `name generation seconds-since-epoch` (0 when unknown).
@@ -307,7 +307,7 @@ pub struct FsStatFs {
     pub requests: u64,
     /// Bytes in one allocation unit.
     pub block_size: u64,
-    /// Filesystem type, as an eight-byte NUL-padded tag ("FAT16", "FAT32", "NODEFS").
+    /// Filesystem type, as an eight-byte NUL-padded tag ("FAT16", "FAT32", "WRITFS").
     pub kind: u64,
 }
 

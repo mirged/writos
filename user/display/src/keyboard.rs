@@ -11,7 +11,7 @@
 //! (Doom) reads `scancode` and `extended`. Neither has to know about the
 //! other, and neither needs a device capability.
 
-use nodeos_abi::proto::wm_mod;
+use writos_abi::proto::wm_mod;
 
 /// One decoded key transition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

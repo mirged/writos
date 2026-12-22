@@ -7,7 +7,7 @@
 
 use alloc::string::String;
 
-use libnode::abi::types::{GuestRegs, GuestSegment, VcpuState};
+use libwrit::abi::types::{GuestRegs, GuestSegment, VcpuState};
 
 /// Where things go in guest physical memory.
 pub const GDT: u64 = 0x500;

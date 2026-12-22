@@ -1,6 +1,6 @@
 //! Syscall numbers.
 
-/// The complete NodeOS syscall set.
+/// The complete WritOS syscall set.
 ///
 /// Forty-seven entry points. Compare against roughly 350 on Linux: the
 /// difference is not minimalism for its own sake, it is that every operation a
@@ -126,7 +126,7 @@ pub enum Syscall {
     // ---- Foreign binaries ----------------------------------------------------
     /// Make every `syscall` instruction outside a range of the calling
     /// process's code an upcall ([`crate::types::UPCALL_SYSCALL`]) instead
-    /// of a NodeOS syscall: how a Linux binary's own `syscall` instructions
+    /// of a WritOS syscall: how a Linux binary's own `syscall` instructions
     /// reach liblx.
     ProcessSetNativeRange = 45,
     /// Read the calling thread's `FS` base.

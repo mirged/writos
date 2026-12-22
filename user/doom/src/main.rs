@@ -1,11 +1,11 @@
-//! `doom` -- Doom, as a NodeOS process.
+//! `doom` -- Doom, as a WritOS process.
 //!
 //! The game itself is doomgeneric's C tree, compiled freestanding and linked
 //! in by `build.rs`. This file is the other side of that boundary: it collects
 //! the capabilities the shell hands it -- a filesystem channel, a channel to
 //! `compositor`, and optionally the mixer -- turns the first into the IWAD and
 //! the second into a window, and exposes them to C through the handful of
-//! `ndos_*` functions declared in `include/nodeos_platform.h`.
+//! `ndos_*` functions declared in `include/writos_platform.h`.
 //!
 //! Doom is an ordinary disk program now: launched from the shell with
 //! `doom`, reading its IWAD (`/system/packages/doom/doom.wad`) from the filesystem like any other
@@ -27,19 +27,19 @@ extern crate alloc;
 
 mod platform;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto;
-use libnode::abi::types::{MapFlags, MapWindow};
-use libnode::mem::Vmo;
-use libnode::{println, Channel, Env, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto;
+use libwrit::abi::types::{MapFlags, MapWindow};
+use libwrit::mem::Vmo;
+use libwrit::{println, Channel, Env, Message};
 
 extern "C" {
-    /// doomgeneric's entry point, in `csrc/doomgeneric_nodeos.c`. Never
+    /// doomgeneric's entry point, in `csrc/doomgeneric_writos.c`. Never
     /// returns: Doom exits through `I_Quit` -> `exit` -> `ndos_exit`.
     fn doom_main(argc: i32, argv: *mut *mut u8) -> i32;
 }
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -52,7 +52,7 @@ const WANTED_WIDTH: u32 = 640;
 /// See [`WANTED_WIDTH`].
 const WANTED_HEIGHT: u32 = 400;
 
-/// Where the IWAD lives on the NodeOS disk: Doom's package (docs/LAYOUT.md).
+/// Where the IWAD lives on the WritOS disk: Doom's package (docs/LAYOUT.md).
 const IWAD_PATH: &[u8] = b"/system/packages/doom/doom.wad";
 
 fn run(mut env: Env) -> i32 {
@@ -85,7 +85,7 @@ fn run(mut env: Env) -> i32 {
             0,
         );
     }
-    let started = libnode::clock_ns();
+    let started = libwrit::clock_ns();
     let Some((wad, wad_size)) = load_iwad(&files) else {
         println!("doom: could not read {IWAD_PATH:?} from the filesystem; exiting");
         return 1;
@@ -97,7 +97,7 @@ fn run(mut env: Env) -> i32 {
     println!(
         "doom: IWAD mapped, {} KiB in {} ms",
         wad_size / 1024,
-        (libnode::clock_ns() - started) / 1_000_000
+        (libwrit::clock_ns() - started) / 1_000_000
     );
 
     // --- the window ------------------------------------------------------

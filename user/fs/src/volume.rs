@@ -1,7 +1,7 @@
-//! The mounted volume: NodeFS, or FAT for a disk that came from elsewhere.
+//! The mounted volume: WritFS, or FAT for a disk that came from elsewhere.
 //!
 //! The request handlers in `main.rs` speak to a [`Volume`] and do not know
-//! which it is. NodeFS is what `make disk` builds and what NodeOS is meant to
+//! which it is. WritFS is what `make disk` builds and what WritOS is meant to
 //! run on (docs/FILESYSTEM.md); FAT is still mounted when the disk holds it,
 //! so that a disk image written by mtools -- or by anything else -- can be
 //! read and written as before.
@@ -10,39 +10,39 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use libnode::Error;
-use nodefs::NodeFs;
+use libwrit::Error;
+use writfs::WritFs;
 
 use crate::fat::{self, Fat, Flavour, ATTR_DIRECTORY};
 use crate::block::BlockDev;
 use crate::virtio::{MAX_TRANSFER, SECTOR_SIZE};
 
-const BLOCK: usize = nodefs::BLOCK_SIZE;
+const BLOCK: usize = writfs::BLOCK_SIZE;
 const SECTORS_PER_BLOCK: u64 = (BLOCK / SECTOR_SIZE) as u64;
 
-/// The virtio disk, in NodeFS's 4 KiB blocks.
+/// The virtio disk, in WritFS's 4 KiB blocks.
 pub struct Disk(BlockDev);
 
-impl nodefs::BlockDevice for Disk {
+impl writfs::BlockDevice for Disk {
     fn blocks(&self) -> u64 {
         self.0.capacity() / SECTORS_PER_BLOCK
     }
-    fn read(&mut self, block: u64, out: &mut [u8]) -> Result<(), nodefs::Error> {
+    fn read(&mut self, block: u64, out: &mut [u8]) -> Result<(), writfs::Error> {
         for (index, chunk) in out.chunks_mut(MAX_TRANSFER).enumerate() {
             let sector = (block + (index * MAX_TRANSFER / BLOCK) as u64) * SECTORS_PER_BLOCK;
-            self.0.read(sector, chunk).map_err(|_| nodefs::Error::Io)?;
+            self.0.read(sector, chunk).map_err(|_| writfs::Error::Io)?;
         }
         Ok(())
     }
-    fn write(&mut self, block: u64, data: &[u8]) -> Result<(), nodefs::Error> {
+    fn write(&mut self, block: u64, data: &[u8]) -> Result<(), writfs::Error> {
         for (index, chunk) in data.chunks(MAX_TRANSFER).enumerate() {
             let sector = (block + (index * MAX_TRANSFER / BLOCK) as u64) * SECTORS_PER_BLOCK;
-            self.0.write(sector, chunk).map_err(|_| nodefs::Error::Io)?;
+            self.0.write(sector, chunk).map_err(|_| writfs::Error::Io)?;
         }
         Ok(())
     }
-    fn flush(&mut self) -> Result<(), nodefs::Error> {
-        self.0.flush().map_err(|_| nodefs::Error::Io)
+    fn flush(&mut self) -> Result<(), writfs::Error> {
+        self.0.flush().map_err(|_| writfs::Error::Io)
     }
 }
 
@@ -51,7 +51,7 @@ impl nodefs::BlockDevice for Disk {
 pub enum Node {
     /// A FAT directory entry, which carries the size and first cluster.
     Fat(fat::Entry),
-    /// A NodeFS object id.
+    /// A WritFS object id.
     Native(u64),
 }
 
@@ -85,33 +85,33 @@ pub struct Listed {
 
 /// The mounted filesystem.
 pub enum Volume {
-    /// NodeFS.
-    Native(NodeFs<Disk>),
+    /// WritFS.
+    Native(WritFs<Disk>),
     /// FAT16 or FAT32.
     Fat(Fat),
 }
 
-fn from_nodefs(error: nodefs::Error) -> Error {
+fn from_writfs(error: writfs::Error) -> Error {
     match error {
-        nodefs::Error::NotFound => Error::NotFound,
-        nodefs::Error::AlreadyExists => Error::AlreadyExists,
-        nodefs::Error::NoSpace => Error::NoSpace,
-        nodefs::Error::NotEmpty => Error::BadState,
-        nodefs::Error::NotDirectory | nodefs::Error::IsDirectory | nodefs::Error::InvalidName | nodefs::Error::InvalidArgument => {
+        writfs::Error::NotFound => Error::NotFound,
+        writfs::Error::AlreadyExists => Error::AlreadyExists,
+        writfs::Error::NoSpace => Error::NoSpace,
+        writfs::Error::NotEmpty => Error::BadState,
+        writfs::Error::NotDirectory | writfs::Error::IsDirectory | writfs::Error::InvalidName | writfs::Error::InvalidArgument => {
             Error::InvalidArgument
         }
-        nodefs::Error::Corrupt | nodefs::Error::Io => Error::BadState,
+        writfs::Error::Corrupt | writfs::Error::Io => Error::BadState,
     }
 }
 
 impl Volume {
-    /// Mount whatever is on `disk`: NodeFS if either superblock slot holds
+    /// Mount whatever is on `disk`: WritFS if either superblock slot holds
     /// one, otherwise FAT.
     pub fn mount(mut disk: BlockDev) -> Result<Self, Error> {
         let mut first = vec![0u8; 2 * BLOCK];
         disk.read(0, &mut first)?;
-        if first.chunks_exact(BLOCK).any(NodeFs::<Disk>::probe) {
-            let mut fs = NodeFs::mount(Disk(disk)).map_err(from_nodefs)?;
+        if first.chunks_exact(BLOCK).any(WritFs::<Disk>::probe) {
+            let mut fs = WritFs::mount(Disk(disk)).map_err(from_writfs)?;
             // The service's heap is a few megabytes; writes waiting for a
             // commit must leave room for everything else.
             fs.set_dirty_limit(2 * 1024 * 1024);
@@ -123,7 +123,7 @@ impl Volume {
     /// What it is, for the log and for FS_STATFS.
     pub fn name(&self) -> &'static str {
         match self {
-            Volume::Native(_) => "NodeFS",
+            Volume::Native(_) => "WritFS",
             Volume::Fat(fat) => match fat.flavour() {
                 Flavour::Fat16 => "FAT16",
                 Flavour::Fat32 => "FAT32",
@@ -150,8 +150,8 @@ impl Volume {
         }
     }
 
-    fn native_info(fs: &mut NodeFs<Disk>, stat: nodefs::Stat) -> Result<Info, Error> {
-        let entries = if stat.directory { fs.list(stat.oid).map_err(from_nodefs)?.len() as u32 } else { 0 };
+    fn native_info(fs: &mut WritFs<Disk>, stat: writfs::Stat) -> Result<Info, Error> {
+        let entries = if stat.directory { fs.list(stat.oid).map_err(from_writfs)?.len() as u32 } else { 0 };
         Ok(Info {
             node: Node::Native(stat.oid),
             id: stat.oid,
@@ -174,7 +174,7 @@ impl Volume {
             size: entry.size as u64,
             directory: entry.is_dir(),
             entries,
-            // FAT records wall-clock times, and NodeOS has no wall clock to
+            // FAT records wall-clock times, and WritOS has no wall clock to
             // read them against; they stay zero rather than wrong.
             created_ns: 0,
             modified_ns: 0,
@@ -187,7 +187,7 @@ impl Volume {
     pub fn lookup(&mut self, path: &str, count_entries: bool) -> Result<Info, Error> {
         match self {
             Volume::Native(fs) => {
-                let stat = fs.lookup(path).map_err(from_nodefs)?;
+                let stat = fs.lookup(path).map_err(from_writfs)?;
                 if count_entries {
                     Self::native_info(fs, stat)
                 } else {
@@ -216,11 +216,11 @@ impl Volume {
             Volume::Native(fs) => {
                 let stat = match fs.lookup(path) {
                     Ok(stat) if !directory && !stat.directory => {
-                        fs.truncate(stat.oid, 0).map_err(from_nodefs)?;
-                        fs.stat(stat.oid).map_err(from_nodefs)?
+                        fs.truncate(stat.oid, 0).map_err(from_writfs)?;
+                        fs.stat(stat.oid).map_err(from_writfs)?
                     }
                     Ok(_) => return Err(Error::AlreadyExists),
-                    Err(_) => fs.create(path, directory).map_err(from_nodefs)?,
+                    Err(_) => fs.create(path, directory).map_err(from_writfs)?,
                 };
                 Self::native_info(fs, stat)
             }
@@ -243,7 +243,7 @@ impl Volume {
         match (self, node) {
             (Volume::Native(fs), Node::Native(oid)) => {
                 let mut out = vec![0u8; length];
-                let got = fs.read(*oid, offset, &mut out).map_err(from_nodefs)?;
+                let got = fs.read(*oid, offset, &mut out).map_err(from_writfs)?;
                 out.truncate(got);
                 Ok(out)
             }
@@ -256,7 +256,7 @@ impl Volume {
     /// state in it.
     pub fn write(&mut self, node: &mut Node, offset: u64, data: &[u8]) -> Result<usize, Error> {
         match (self, node) {
-            (Volume::Native(fs), Node::Native(oid)) => fs.write(*oid, offset, data).map_err(from_nodefs),
+            (Volume::Native(fs), Node::Native(oid)) => fs.write(*oid, offset, data).map_err(from_writfs),
             (Volume::Fat(fat), Node::Fat(entry)) => fat.write(entry, offset, data),
             _ => Err(Error::BadHandle),
         }
@@ -265,7 +265,7 @@ impl Volume {
     /// Set a file's length.
     pub fn truncate(&mut self, node: &mut Node, length: u64) -> Result<(), Error> {
         match (self, node) {
-            (Volume::Native(fs), Node::Native(oid)) => fs.truncate(*oid, length).map_err(from_nodefs),
+            (Volume::Native(fs), Node::Native(oid)) => fs.truncate(*oid, length).map_err(from_writfs),
             (Volume::Fat(fat), Node::Fat(entry)) => fat.truncate(entry, length),
             _ => Err(Error::BadHandle),
         }
@@ -275,8 +275,8 @@ impl Volume {
     pub fn list(&mut self, path: &str) -> Result<Vec<Listed>, Error> {
         match self {
             Volume::Native(fs) => {
-                let stat = fs.lookup(path).map_err(from_nodefs)?;
-                let entries = fs.list(stat.oid).map_err(from_nodefs)?;
+                let stat = fs.lookup(path).map_err(from_writfs)?;
+                let entries = fs.list(stat.oid).map_err(from_writfs)?;
                 Ok(entries
                     .into_iter()
                     .map(|entry| Listed { name: entry.name, directory: entry.stat.directory, size: entry.stat.size })
@@ -304,7 +304,7 @@ impl Volume {
     /// Remove a file or an empty directory.
     pub fn unlink(&mut self, path: &str) -> Result<(), Error> {
         match self {
-            Volume::Native(fs) => fs.unlink(path).map_err(from_nodefs),
+            Volume::Native(fs) => fs.unlink(path).map_err(from_writfs),
             Volume::Fat(fat) => fat.unlink(path),
         }
     }
@@ -312,14 +312,14 @@ impl Volume {
     /// Move `from` to `to`. FAT cannot, and says so; the client copies.
     pub fn rename(&mut self, from: &str, to: &str) -> Result<(), Error> {
         match self {
-            Volume::Native(fs) => fs.rename(from, to).map_err(from_nodefs),
+            Volume::Native(fs) => fs.rename(from, to).map_err(from_writfs),
             Volume::Fat(_) => Err(Error::NotSupported),
         }
     }
 
     /// `FS_SNAPSHOT`: one operation, and for `LIST` the listing.
     pub fn snapshot(&mut self, op: u8, name: &str, now_ns: u64) -> Result<String, Error> {
-        use nodeos_abi::proto::fs_snapshot;
+        use writos_abi::proto::fs_snapshot;
         let Volume::Native(fs) = self else { return Err(Error::NotSupported) };
         match op {
             fs_snapshot::LIST => {
@@ -336,12 +336,12 @@ impl Volume {
             }
             fs_snapshot::CREATE => {
                 fs.set_time(now_ns);
-                let result = fs.snapshot(name).map_err(from_nodefs);
+                let result = fs.snapshot(name).map_err(from_writfs);
                 fs.set_time(0);
                 result.map(|()| String::new())
             }
-            fs_snapshot::DELETE => fs.delete_snapshot(name).map(|()| String::new()).map_err(from_nodefs),
-            fs_snapshot::ROLLBACK => fs.rollback(name).map(|()| String::new()).map_err(from_nodefs),
+            fs_snapshot::DELETE => fs.delete_snapshot(name).map(|()| String::new()).map_err(from_writfs),
+            fs_snapshot::ROLLBACK => fs.rollback(name).map(|()| String::new()).map_err(from_writfs),
             _ => Err(Error::InvalidArgument),
         }
     }
@@ -359,7 +359,7 @@ impl Volume {
     /// Make every change durable.
     pub fn sync(&mut self) -> Result<(), Error> {
         match self {
-            Volume::Native(fs) => fs.commit().map_err(from_nodefs),
+            Volume::Native(fs) => fs.commit().map_err(from_writfs),
             Volume::Fat(_) => Ok(()),
         }
     }

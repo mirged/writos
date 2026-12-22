@@ -7,8 +7,8 @@
 
 use alloc::vec::Vec;
 
-use libnode::device::{Device, Dma};
-use libnode::Error;
+use libwrit::device::{Device, Dma};
+use libwrit::Error;
 
 pub const PAGE: u64 = 4096;
 /// Pages per block asked of the kernel.

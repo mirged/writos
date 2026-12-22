@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Milestone 0 of docs/HOI4.md: run Hearts of Iron IV on the *host*, headless,
-# configured the way NodeOS will run it -- software OpenGL (Mesa llvmpipe),
+# configured the way WritOS will run it -- software OpenGL (Mesa llvmpipe),
 # SDL's Wayland backend on a minimal compositor (tools/wl-headless), SDL's
 # disk audio driver, Goldberg's libsteam_api (scripts/build-goldberg.sh) --
 # and report whether it reaches the main menu, how long it took, and what it
@@ -17,7 +17,7 @@
 #     --settings F   start with F as the game's settings.txt
 #
 # REHEARSAL_ENV adds NAME=value words to the game's environment (for example
-# GALLIUM_HUD=stdout,fps, to compare frame rates with NodeOS).
+# GALLIUM_HUD=stdout,fps, to compare frame rates with WritOS).
 #
 # Nothing of yours is touched. The game finds its data folder through the
 # password database, not $HOME, so the run happens in private user and mount

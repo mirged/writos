@@ -1,13 +1,13 @@
 #!/bin/sh
-# Build mlcde, the Lua-scriptable desktop, as NodeOS's window manager, and
+# Build mlcde, the Lua-scriptable desktop, as WritOS's window manager, and
 # pack it as build/lx/mlcde.nxf with the fonts it draws with in
 # build/fonts, which `make` puts in /system/packages/mlcde/fonts
 # (docs/MLCDE.md).
 #
 #   scripts/build-mlcde.sh [nxfpack]
 #
-# mlcde is an X11 window manager written in Rust. Its `nodeos` feature puts
-# the NodeOS display broker where the X server was (mlcde's nodeos/x11rb
+# mlcde is an X11 window manager written in Rust. Its `writos` feature puts
+# the WritOS display broker where the X server was (mlcde's writos/x11rb
 # answers the X requests it makes), so the program is the same one that
 # runs on Linux. It is built with scripts/lx-cargo, like any Rust program
 # that uses the standard library; its Lua 5.4 is compiled with scripts/lx-cc.
@@ -27,7 +27,7 @@ case $nxfpack in
 esac
 out=$root/build/lx
 cache=$root/build/cache
-rev=${MLCDE_REV:-nodeos}
+rev=${MLCDE_REV:-writos}
 
 [ -f "$root/build/sysroot/lib/libc.a" ] || {
     echo "build-mlcde: no sysroot at build/sysroot; run scripts/build-musl.sh" >&2
@@ -47,25 +47,25 @@ else
 fi
 echo "build-mlcde: building $src ($(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo local))"
 
-# Lua's C sources go through the NodeOS compiler driver, like every C
+# Lua's C sources go through the WritOS compiler driver, like every C
 # program here; cc-rs picks these up for the musl target.
 export CC_x86_64_unknown_linux_musl="$root/scripts/lx-cc"
 export AR_x86_64_unknown_linux_musl=ar
 export CARGO_TARGET_DIR="$root/build/mlcde-target"
 # Unstripped, so the syscall check below can name functions; no unwinder.
 export CARGO_PROFILE_RELEASE_STRIP=false CARGO_PROFILE_RELEASE_PANIC=abort
-"$root/scripts/lx-cargo" build --release -q --no-default-features --features nodeos \
+"$root/scripts/lx-cargo" build --release -q --no-default-features --features writos \
     --manifest-path "$src/Cargo.toml"
 mkdir -p "$out"
 cp "$CARGO_TARGET_DIR/x86_64-unknown-linux-musl/release/mlcde" "$out/mlcde"
 
-# As in build-lx-apps.sh: a raw `syscall` outside libnode/liblx would be a
-# Linux system call number handed to the NodeOS kernel.
+# As in build-lx-apps.sh: a raw `syscall` outside libwrit/liblx would be a
+# Linux system call number handed to the WritOS kernel.
 offenders=$(objdump -d "$out/mlcde" |
     awk '/^[0-9a-f]+ <.*>:$/ { fn = $2 } /\tsyscall *$/ { print fn }' |
-    sort -u | grep -vE '^<(_R|__libnode_start>|__libnode_main>|__lx_|__nodeos_)' || true)
+    sort -u | grep -vE '^<(_R|__libwrit_start>|__libwrit_main>|__lx_|__writos_)' || true)
 if [ -n "$offenders" ]; then
-    echo "build-mlcde: mlcde issues raw syscalls outside libnode/liblx:" >&2
+    echo "build-mlcde: mlcde issues raw syscalls outside libwrit/liblx:" >&2
     echo "$offenders" >&2
     exit 1
 fi

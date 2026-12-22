@@ -238,8 +238,8 @@ void I_BindSoundVariables(void);
 
 void I_InitTimidityConfig(void);
 
-#ifdef __NODEOS_SOUND__
-extern sound_module_t nodeos_sound_module;
+#ifdef __WRITOS_SOUND__
+extern sound_module_t writos_sound_module;
 #endif
 #ifdef FEATURE_SOUND
 extern sound_module_t DG_sound_module;

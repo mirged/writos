@@ -6,7 +6,7 @@
 //! if that is what the protocol wants.
 //!
 //! Closing one endpoint asserts [`Signals::PEER_CLOSED`] on the other. That is
-//! the mechanism behind every supervision tree in NodeOS: a service that dies
+//! the mechanism behind every supervision tree in WritOS: a service that dies
 //! does not need to notify anyone, because the kernel closing its handles is
 //! itself the notification.
 
@@ -296,7 +296,7 @@ impl Channel {
 
     /// Send a request and block until the matching reply arrives.
     ///
-    /// This is the shape almost every NodeOS service call takes, and having it
+    /// This is the shape almost every WritOS service call takes, and having it
     /// in the kernel means one blocking point and one wakeup instead of two.
     pub fn call(&self, mut request: Message) -> Result<Message, ChannelError> {
         use core::sync::atomic::Ordering;

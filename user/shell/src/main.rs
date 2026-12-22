@@ -1,4 +1,4 @@
-//! The NodeOS shell: text commands, command files and foreground programs.
+//! The WritOS shell: text commands, command files and foreground programs.
 #![no_std]
 #![no_main]
 extern crate alloc;
@@ -8,12 +8,12 @@ mod redirect;
 mod syntax;
 use alloc::{format, string::String, vec::Vec};
 use core::sync::atomic::{AtomicBool, Ordering};
-use libnode::abi::{proto, Signals, WaitItem};
-use libnode::process::Process;
-use libnode::sync::SpinLock;
-use libnode::{println, Channel, Env, Message};
+use libwrit::abi::{proto, Signals, WaitItem};
+use libwrit::process::Process;
+use libwrit::sync::SpinLock;
+use libwrit::{println, Channel, Env, Message};
 use syntax::{Connector, Piece, RedirectKind, Word};
-libnode::main! {fn main(env:Env)->i32{run(env)}}
+libwrit::main! {fn main(env:Env)->i32{run(env)}}
 struct Session {
     console: Channel,
     files: Option<Channel>,
@@ -89,12 +89,12 @@ fn run(mut env: Env) -> i32 {
         status: 0,
         jobs: Vec::new(),
     };
-    for (name, value) in [("PATH", COMMANDS), ("HOME", HOME), ("PWD", HOME), ("TERM", "nodeos"), ("SHELL", "/system/boot/shell.nxf")] {
+    for (name, value) in [("PATH", COMMANDS), ("HOME", HOME), ("PWD", HOME), ("TERM", "writos"), ("SHELL", "/system/boot/shell.nxf")] {
         session.set_var(name, value, true);
     }
     write_text(
         &session.console,
-        "\x1b[1mNodeOS\x1b[0m\n\x1b[2mType help to get started.  Tab completes commands.\x1b[0m\n\n",
+        "\x1b[1mWritOS\x1b[0m\n\x1b[2mType help to get started.  Tab completes commands.\x1b[0m\n\n",
     );
     println!("shell: ready (fullscreen)");
     loop {
@@ -436,12 +436,12 @@ fn run_pipeline_stage(
         }
         Err(error) => {
             show_error(&s.console, program, error);
-            (if error == libnode::Error::NotFound { 127 } else { 126 }, Vec::new())
+            (if error == libwrit::Error::NotFound { 127 } else { 126 }, Vec::new())
         }
     }
 }
 
-fn filter_pipeline_input(args: &[String], input: &[u8]) -> Option<Result<Vec<u8>, libnode::Error>> {
+fn filter_pipeline_input(args: &[String], input: &[u8]) -> Option<Result<Vec<u8>, libwrit::Error>> {
     let name = args.first()?.as_str();
     let lines: Vec<&[u8]> = input
         .split_inclusive(|byte| *byte == b'\n')
@@ -467,7 +467,7 @@ fn filter_pipeline_input(args: &[String], input: &[u8]) -> Option<Result<Vec<u8>
             let count = if args.len() == 3 {
                 match args[2].parse::<usize>() {
                     Ok(count) => count,
-                    Err(_) => return Some(Err(libnode::Error::InvalidArgument)),
+                    Err(_) => return Some(Err(libwrit::Error::InvalidArgument)),
                 }
             } else {
                 10
@@ -506,7 +506,7 @@ fn filter_pipeline_input(args: &[String], input: &[u8]) -> Option<Result<Vec<u8>
 
 fn finish_pipeline_builtin(
     s: &Session,
-    result: Result<Vec<u8>, libnode::Error>,
+    result: Result<Vec<u8>, libwrit::Error>,
     redirects: &[(RedirectKind, String)],
 ) -> (i32, Vec<u8>) {
     let output = match result {
@@ -607,7 +607,7 @@ fn run_program(
             fail(&s.console, "A background program (&) writes to the screen; it cannot be redirected.\n");
             return 2;
         }
-        let started = libnode::session::launch(
+        let started = libwrit::session::launch(
             &s.console,
             files,
             s.display.as_ref(),
@@ -625,19 +625,19 @@ fn run_program(
                 s.jobs.push((number, args.join(" "), process));
                 0
             }
-            Err(libnode::Error::NotFound) if name != "run" && !name.contains('/') => {
+            Err(libwrit::Error::NotFound) if name != "run" && !name.contains('/') => {
                 console_text(&s.console, &format!("\x1b[31mUnknown command: {program}.\x1b[0m  Type help or press Tab.\n"));
                 127
             }
             Err(error) => {
                 show_error(&s.console, program, error);
-                if error == libnode::Error::NotFound { 127 } else { 126 }
+                if error == libwrit::Error::NotFound { 127 } else { 126 }
             }
         };
     }
     let launched = if redirects.is_empty() {
         clear_interrupt(&s.console);
-        libnode::session::launch(
+        libwrit::session::launch(
             &s.console,
             files,
             s.display.as_ref(),
@@ -670,7 +670,7 @@ fn run_program(
             println!("shell: completed {path}");
             process.handle().query().map(|info| info.exit_code as i32).unwrap_or(1)
         }
-        Err(libnode::Error::NotFound) if name != "run" && !name.contains('/') => {
+        Err(libwrit::Error::NotFound) if name != "run" && !name.contains('/') => {
             console_text(
                 &s.console,
                 &format!("\x1b[31mUnknown command: {program}.\x1b[0m  Type help or press Tab.\n"),
@@ -679,7 +679,7 @@ fn run_program(
         }
         Err(error) => {
             show_error(&s.console, program, error);
-            if error == libnode::Error::NotFound { 127 } else { 126 }
+            if error == libwrit::Error::NotFound { 127 } else { 126 }
         }
     }
 }
@@ -707,7 +707,7 @@ fn command(s: &mut Session, args: &[String], depth: usize) {
                 Ok(reply)
                     if !reply
                         .flags
-                        .contains(libnode::abi::message::MessageFlags::ERROR) =>
+                        .contains(libwrit::abi::message::MessageFlags::ERROR) =>
                 {
                     let geometry = proto::decode::<proto::ConsoleInfo>(&reply.payload);
                     if let Some(info) = geometry {
@@ -758,8 +758,8 @@ fn command(s: &mut Session, args: &[String], depth: usize) {
         "about" | "uptime" => write_text(
             &s.console,
             &format!(
-                "NodeOS / x86-64 capability microkernel\nuptime: {} seconds\n",
-                libnode::clock_ns() / 1_000_000_000
+                "WritOS / x86-64 capability microkernel\nuptime: {} seconds\n",
+                libwrit::clock_ns() / 1_000_000_000
             ),
         ),
         "source" => {
@@ -821,8 +821,8 @@ fn command(s: &mut Session, args: &[String], depth: usize) {
             // service, to see it restarted (process_kill_pid, DEBUG class).
             if let Some(pid) = tail.first().and_then(|t| t.parse::<u64>().ok()) {
                 // SAFETY: scalar arguments.
-                let status = unsafe { libnode::sys::syscall2(libnode::abi::Syscall::ProcessKillPid, pid, (-15i64) as u64) };
-                match libnode::sys::ok(status) {
+                let status = unsafe { libwrit::sys::syscall2(libwrit::abi::Syscall::ProcessKillPid, pid, (-15i64) as u64) };
+                match libwrit::sys::ok(status) {
                     Ok(()) => {
                         println!("shell: killed pid {pid}");
                         reap_jobs(s);
@@ -925,8 +925,8 @@ fn valid_arguments(name: &str, args: &[String]) -> bool {
         _ => args.len() == 1,
     }
 }
-fn show_error(console: &Channel, context: &str, error: libnode::Error) {
-    use libnode::Error::*;
+fn show_error(console: &Channel, context: &str, error: libwrit::Error) {
+    use libwrit::Error::*;
     let message = match error {
         NotFound => "No such file or directory.",
         AlreadyExists if context == "cp" => "Destination exists. Use cp -f to replace it.",
@@ -966,7 +966,7 @@ pub(crate) fn clear_interrupt(console: &Channel) {
     let _ = console.handle().signal(0, proto::CONSOLE_INTERRUPT_SIGNAL, false);
 }
 
-/// If Ctrl+C was pressed, interrupt `process` with SIGINT. A NodeOS program
+/// If Ctrl+C was pressed, interrupt `process` with SIGINT. A WritOS program
 /// with no signal handling ends; a Linux program runs its handler or ends.
 pub(crate) fn forward_interrupt(console: &Channel, process: &Process, observed: u32) {
     if observed & proto::CONSOLE_INTERRUPT_SIGNAL != 0 {
@@ -983,7 +983,7 @@ fn wait_foreground(console: &Channel, process: &Process) {
             WaitItem { handle: process.handle().raw(), wanted: Signals::PROCESS_TERMINATED.0, observed: 0, _reserved: 0 },
             WaitItem { handle: console.handle().raw(), wanted: proto::CONSOLE_INTERRUPT_SIGNAL, observed: 0, _reserved: 0 },
         ];
-        if libnode::wait(&mut items, 0).is_err() || items[0].observed & Signals::PROCESS_TERMINATED.0 != 0 {
+        if libwrit::wait(&mut items, 0).is_err() || items[0].observed & Signals::PROCESS_TERMINATED.0 != 0 {
             return;
         }
         forward_interrupt(console, process, items[1].observed);

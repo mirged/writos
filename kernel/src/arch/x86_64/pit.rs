@@ -1,6 +1,6 @@
 //! Intel 8253/8254 programmable interval timer.
 //!
-//! The PIT is used for exactly one thing in NodeOS: calibrating the local APIC
+//! The PIT is used for exactly one thing in WritOS: calibrating the local APIC
 //! timer and the TSC at boot. Channel 2 is used because it is gated by a
 //! software-controlled bit and raises no interrupt, so calibration works before
 //! the interrupt controller is configured.

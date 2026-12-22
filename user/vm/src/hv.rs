@@ -1,9 +1,9 @@
 //! The hypervisor syscalls, wrapped.
 
-use libnode::abi::types::{VcpuRun, VcpuState};
-use libnode::abi::Syscall;
-use libnode::sys;
-use libnode::{Error, Handle, HandleValue};
+use libwrit::abi::types::{VcpuRun, VcpuState};
+use libwrit::abi::Syscall;
+use libwrit::sys;
+use libwrit::{Error, Handle, HandleValue};
 
 /// A guest physical address space.
 pub struct Guest(Handle);

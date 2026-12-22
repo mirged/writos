@@ -2,7 +2,7 @@
 //!
 //! There is no `errno`. A syscall returns its status in `RAX`: values `>= 0`
 //! are results, values `< 0` are the negation of an [`Error`]. Thread-local
-//! error state is a hazard that NodeOS simply declines to have.
+//! error state is a hazard that WritOS simply declines to have.
 
 /// A syscall failure reason.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

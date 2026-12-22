@@ -1,6 +1,6 @@
 #!/bin/sh
-# Read and write a NodeOS disk image from the host, whatever is on it:
-# NodeFS (what `make disk` builds) through tools/nodefs, or FAT through mtools.
+# Read and write a WritOS disk image from the host, whatever is on it:
+# WritFS (what `make disk` builds) through tools/writfs, or FAT through mtools.
 #
 #   scripts/disk put   IMAGE SOURCE... DEST   copy files (or trees) in; replaces
 #   scripts/disk get   IMAGE PATH HOST_PATH   copy one file out
@@ -9,14 +9,14 @@
 #   scripts/disk exists IMAGE PATH            exit status only
 #   scripts/disk mkdir IMAGE PATH...          directories, with parents
 #   scripts/disk rm    IMAGE PATH...          remove files, if they exist
-#   scripts/disk format IMAGE                 prints "nodefs" or "fat"
+#   scripts/disk format IMAGE                 prints "writfs" or "fat"
 #
 # Paths are absolute paths on the image (/bin/cc.nxf). Both filesystems
 # ignore case in names, so /TESTS/HELLO.C and /tests/hello.c are one file.
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-nodefs=${NODEFS:-$root/tools/target/release/nodefs}
+writfs=${WRITFS:-$root/tools/target/release/writfs}
 
 [ $# -ge 2 ] || { sed -n '2,15p' "$0" >&2; exit 2; }
 command=$1
@@ -24,8 +24,8 @@ image=$2
 shift 2
 
 format() {
-    if [ -x "$nodefs" ] && "$nodefs" ls "$image" / >/dev/null 2>&1; then
-        echo nodefs
+    if [ -x "$writfs" ] && "$writfs" ls "$image" / >/dev/null 2>&1; then
+        echo writfs
     else
         echo fat
     fi
@@ -35,15 +35,15 @@ kind=$(format)
 case $kind:$command in
     *:format) echo "$kind" ;;
 
-    nodefs:put) exec "$nodefs" put "$image" "$@" ;;
-    nodefs:get) exec "$nodefs" get "$image" "$@" ;;
-    nodefs:cat) exec "$nodefs" cat "$image" "$@" ;;
-    nodefs:ls) exec "$nodefs" ls "$image" "$@" ;;
-    nodefs:exists) exec "$nodefs" ls "$image" "$1" >/dev/null 2>&1 ;;
-    nodefs:mkdir) exec "$nodefs" mkdir "$image" "$@" ;;
-    nodefs:rm)
+    writfs:put) exec "$writfs" put "$image" "$@" ;;
+    writfs:get) exec "$writfs" get "$image" "$@" ;;
+    writfs:cat) exec "$writfs" cat "$image" "$@" ;;
+    writfs:ls) exec "$writfs" ls "$image" "$@" ;;
+    writfs:exists) exec "$writfs" ls "$image" "$1" >/dev/null 2>&1 ;;
+    writfs:mkdir) exec "$writfs" mkdir "$image" "$@" ;;
+    writfs:rm)
         for path in "$@"; do
-            "$nodefs" rm "$image" "$path" 2>/dev/null || true
+            "$writfs" rm "$image" "$path" 2>/dev/null || true
         done ;;
 
     fat:put)

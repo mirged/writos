@@ -1,9 +1,9 @@
-//! The NodeOS virtual address space layout.
+//! The WritOS virtual address space layout.
 //!
 //! # Design
 //!
 //! Unix processes get one flat mmap arena and a heap that grows into it.
-//! NodeOS instead gives every *kind* of mapping its own multi-terabyte window.
+//! WritOS instead gives every *kind* of mapping its own multi-terabyte window.
 //! That is not cosmetic:
 //!
 //! * A wild pointer almost always lands in an unmapped hole rather than in

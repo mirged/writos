@@ -2,12 +2,12 @@
 //!
 //! # Why FAT
 //!
-//! Because the disk has to be readable by something other than NodeOS. A
+//! Because the disk has to be readable by something other than WritOS. A
 //! bespoke on-disk format would have been less code -- no 8.3 names, no two
 //! copies of the allocation table, no long-name entries to reassemble -- and
 //! it would have made the filesystem a closed loop: the only way to get a file
 //! onto it would be a program written against it, and the only way to check
-//! what NodeOS wrote would be to boot NodeOS. `make disk` builds this image
+//! what WritOS wrote would be to boot WritOS. `make disk` builds this image
 //! with `mformat` and `mcopy`, and anything written here can be read back on
 //! the host afterwards. That is worth more than the simplicity.
 //!
@@ -38,7 +38,7 @@
 //!   entries in front of a unique `NAME~N.EXT` alias, all in one sector so
 //!   that `unlink` removes them together. Names this cannot write are
 //!   refused rather than silently mangled.
-//! * **Timestamps.** NodeOS's clock is nanoseconds since boot; there is no
+//! * **Timestamps.** WritOS's clock is nanoseconds since boot; there is no
 //!   wall clock to write into a directory entry, so created and modified
 //!   dates are left as the host tools set them.
 
@@ -46,7 +46,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use libnode::Error;
+use libwrit::Error;
 
 use crate::block::BlockDev;
 use crate::virtio::{MAX_TRANSFER, SECTOR_SIZE};

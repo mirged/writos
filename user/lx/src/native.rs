@@ -1,7 +1,7 @@
-//! NodeOS itself, for a Linux program that knows it is running on NodeOS.
+//! WritOS itself, for a Linux program that knows it is running on WritOS.
 //!
 //! liblx answers Linux system calls, and most programs need nothing else. A
-//! program written for NodeOS as well -- a window manager that talks to the
+//! program written for WritOS as well -- a window manager that talks to the
 //! display broker, say -- needs the handles and channels underneath. These
 //! functions are that door, kept narrow: the display connection the program
 //! was started with, a descriptor `poll` can wait on for any handle, and
@@ -12,20 +12,20 @@
 //! The C declarations:
 //!
 //! ```c
-//! struct nodeos_message { uint32_t kind, flags, payload_len, handle_count; };
-//! uint32_t nodeos_display(void);
-//! int      nodeos_handle_fd(uint32_t handle);
-//! long     nodeos_send(uint32_t channel, uint32_t kind, const void *payload, size_t len,
+//! struct writos_message { uint32_t kind, flags, payload_len, handle_count; };
+//! uint32_t writos_display(void);
+//! int      writos_handle_fd(uint32_t handle);
+//! long     writos_send(uint32_t channel, uint32_t kind, const void *payload, size_t len,
 //!                      const uint32_t *handles, size_t handle_count);
-//! long     nodeos_call(uint32_t channel, uint32_t kind, const void *payload, size_t len,
+//! long     writos_call(uint32_t channel, uint32_t kind, const void *payload, size_t len,
 //!                      const uint32_t *handles, size_t handle_count,
 //!                      void *reply, size_t reply_cap, uint32_t *reply_handles,
-//!                      size_t reply_handle_cap, struct nodeos_message *info);
-//! long     nodeos_receive(uint32_t channel, void *out, size_t cap, uint32_t *handles,
-//!                         size_t handle_cap, struct nodeos_message *info);
-//! long     nodeos_map(uint32_t vmo, uint64_t size);       /* address */
-//! long     nodeos_unmap(uint64_t address, uint64_t size);
-//! long     nodeos_close(uint32_t handle);
+//!                      size_t reply_handle_cap, struct writos_message *info);
+//! long     writos_receive(uint32_t channel, void *out, size_t cap, uint32_t *handles,
+//!                         size_t handle_cap, struct writos_message *info);
+//! long     writos_map(uint32_t vmo, uint64_t size);       /* address */
+//! long     writos_unmap(uint64_t address, uint64_t size);
+//! long     writos_close(uint32_t handle);
 //! ```
 //!
 //! (The symbols carry a `__` prefix, like liblx's other entry points.)
@@ -33,11 +33,11 @@
 use alloc::vec::Vec;
 use core::mem::ManuallyDrop;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::types::{MapFlags, MapWindow};
-use libnode::abi::HandleValue;
-use libnode::mem::Vmo;
-use libnode::{Channel, Error, Handle, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::types::{MapFlags, MapWindow};
+use libwrit::abi::HandleValue;
+use libwrit::mem::Vmo;
+use libwrit::{Channel, Error, Handle, Message};
 
 use crate::errno::{from_error, EAGAIN, EINVAL};
 
@@ -59,7 +59,7 @@ fn channel(raw: u32) -> ManuallyDrop<Channel> {
 /// # Safety
 /// `payload` must hold `len` bytes and `handles` `count` values.
 unsafe fn message(kind: u32, payload: *const u8, len: usize, handles: *const u32, count: usize) -> Option<Message> {
-    if len > libnode::abi::message::MAX_PAYLOAD || count > libnode::abi::message::MAX_HANDLES {
+    if len > libwrit::abi::message::MAX_PAYLOAD || count > libwrit::abi::message::MAX_HANDLES {
         return None;
     }
     let mut m = Message::new(kind);
@@ -106,7 +106,7 @@ unsafe fn deliver(m: Message, out: *mut u8, cap: usize, handles: *mut u32, handl
 /// turns off liblx's own Wayland compositor, which would otherwise read the
 /// same channel.
 #[no_mangle]
-pub extern "C" fn __nodeos_display() -> u32 {
+pub extern "C" fn __writos_display() -> u32 {
     crate::wl::take_display()
 }
 
@@ -114,7 +114,7 @@ pub extern "C" fn __nodeos_display() -> u32 {
 /// (a channel with a message waiting, or whose peer closed). Reading and
 /// writing it fail; closing it leaves the handle open.
 #[no_mangle]
-pub extern "C" fn __nodeos_handle_fd(handle: u32) -> i32 {
+pub extern "C" fn __writos_handle_fd(handle: u32) -> i32 {
     crate::fs::handle_fd(handle) as i32
 }
 
@@ -123,7 +123,7 @@ pub extern "C" fn __nodeos_handle_fd(handle: u32) -> i32 {
 /// # Safety
 /// As for [`message`].
 #[no_mangle]
-pub unsafe extern "C" fn __nodeos_send(raw: u32, kind: u32, payload: *const u8, len: usize, handles: *const u32, count: usize) -> i64 {
+pub unsafe extern "C" fn __writos_send(raw: u32, kind: u32, payload: *const u8, len: usize, handles: *const u32, count: usize) -> i64 {
     // SAFETY: forwarded contract.
     let Some(m) = (unsafe { message(kind, payload, len, handles, count) }) else { return -EINVAL };
     match channel(raw).send(m) {
@@ -138,7 +138,7 @@ pub unsafe extern "C" fn __nodeos_send(raw: u32, kind: u32, payload: *const u8, 
 /// # Safety
 /// As for [`message`] and [`deliver`].
 #[no_mangle]
-pub unsafe extern "C" fn __nodeos_call(
+pub unsafe extern "C" fn __writos_call(
     raw: u32,
     kind: u32,
     payload: *const u8,
@@ -155,7 +155,7 @@ pub unsafe extern "C" fn __nodeos_call(
     let Some(m) = (unsafe { message(kind, payload, len, handles, count) }) else { return -EINVAL };
     match channel(raw).call_with(m, cap.max(64), handle_cap) {
         Ok(reply) if reply.flags.contains(MessageFlags::ERROR) => {
-            let error = libnode::abi::proto::decode_error(&reply.payload).unwrap_or(Error::BadState);
+            let error = libwrit::abi::proto::decode_error(&reply.payload).unwrap_or(Error::BadState);
             -from_error(error)
         }
         // SAFETY: forwarded contract.
@@ -169,7 +169,7 @@ pub unsafe extern "C" fn __nodeos_call(
 /// # Safety
 /// As for [`deliver`].
 #[no_mangle]
-pub unsafe extern "C" fn __nodeos_receive(raw: u32, out: *mut u8, cap: usize, handles: *mut u32, handle_cap: usize, info: *mut NodeMessage) -> i64 {
+pub unsafe extern "C" fn __writos_receive(raw: u32, out: *mut u8, cap: usize, handles: *mut u32, handle_cap: usize, info: *mut NodeMessage) -> i64 {
     match channel(raw).receive_with(cap, handle_cap, true) {
         // SAFETY: forwarded contract.
         Ok(m) => unsafe { deliver(m, out, cap, handles, handle_cap, info) },
@@ -179,10 +179,10 @@ pub unsafe extern "C" fn __nodeos_receive(raw: u32, out: *mut u8, cap: usize, ha
 }
 
 /// Map `size` bytes of a memory object, shared and writable, and return the
-/// address. The handle stays open; [`__nodeos_unmap`] and [`__nodeos_close`]
+/// address. The handle stays open; [`__writos_unmap`] and [`__writos_close`]
 /// undo the two.
 #[no_mangle]
-pub extern "C" fn __nodeos_map(raw: u32, size: u64) -> i64 {
+pub extern "C" fn __writos_map(raw: u32, size: u64) -> i64 {
     let vmo = ManuallyDrop::new(Vmo::from_handle(Handle::from_raw(HandleValue(raw)), size));
     let flags = MapFlags::READ.or(MapFlags::WRITE).or(MapFlags::SHARED).or(MapFlags::POPULATE);
     match vmo.map(0, size, flags, MapWindow::Shared) {
@@ -196,16 +196,16 @@ pub extern "C" fn __nodeos_map(raw: u32, size: u64) -> i64 {
 }
 
 #[no_mangle]
-pub extern "C" fn __nodeos_unmap(address: u64, size: u64) -> i64 {
+pub extern "C" fn __writos_unmap(address: u64, size: u64) -> i64 {
     crate::mm::munmap(address, size.div_ceil(4096) * 4096)
 }
 
 #[no_mangle]
-pub extern "C" fn __nodeos_close(raw: u32) -> i64 {
+pub extern "C" fn __writos_close(raw: u32) -> i64 {
     drop(Handle::from_raw(HandleValue(raw)));
     0
 }
 
 /// Handles that `poll` waits on beside the relay channels: the ones behind
-/// [`__nodeos_handle_fd`] descriptors that were not yet ready.
-pub(crate) type Waits = Vec<(HandleValue, libnode::abi::Signals)>;
+/// [`__writos_handle_fd`] descriptors that were not yet ready.
+pub(crate) type Waits = Vec<(HandleValue, libwrit::abi::Signals)>;

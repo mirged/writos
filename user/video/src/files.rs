@@ -4,11 +4,11 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto;
-use libnode::abi::types::{MapFlags, MapWindow};
-use libnode::mem::{Mapping, Vmo};
-use libnode::{Channel, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto;
+use libwrit::abi::types::{MapFlags, MapWindow};
+use libwrit::mem::{Mapping, Vmo};
+use libwrit::{Channel, Message};
 
 use crate::bap::{Header, HEADER_LEN};
 

@@ -1696,7 +1696,7 @@ static void SaveDefaultCollection(default_collection_t *collection)
                 break;
 
             case DEFAULT_FLOAT:
-#ifdef __NODEOS__
+#ifdef __WRITOS__
                 /* No floating point in this build (user/doom/build.rs), and
                    no float-valued setting that survives it: the only ones
                    are mouse tuning, and there is no mouse. */
@@ -1770,7 +1770,7 @@ static void SetVariable(default_t *def, char *value)
             break;
 
         case DEFAULT_FLOAT:
-#ifndef __NODEOS__
+#ifndef __WRITOS__
             * (float *) def->location = (float) atof(value);
 #endif
             break;
@@ -2031,7 +2031,7 @@ const char *M_GetStrVariable(char *name)
     return *((const char **) variable->location);
 }
 
-#ifndef __NODEOS__
+#ifndef __WRITOS__
 
 float M_GetFloatVariable(char *name)
 {
@@ -2048,7 +2048,7 @@ float M_GetFloatVariable(char *name)
     return *((float *) variable->location);
 }
 
-#endif /* __NODEOS__: nothing reads a float setting */
+#endif /* __WRITOS__: nothing reads a float setting */
 
 // Get the path to the default configuration dir to use, if NULL
 // is passed to M_SetConfigDir.

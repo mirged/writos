@@ -2,7 +2,7 @@
 //!
 //! A VMO ("virtual memory object") is a range of pages that exists
 //! independently of any address space. It is the *only* way memory is named in
-//! NodeOS: there is no `brk`, no anonymous `mmap`, no `/dev/mem`. A process
+//! WritOS: there is no `brk`, no anonymous `mmap`, no `/dev/mem`. A process
 //! that wants memory asks for a VMO, gets a handle with rights, and maps it.
 //!
 //! Two properties follow, and both are the point:

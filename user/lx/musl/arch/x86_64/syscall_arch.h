@@ -1,9 +1,9 @@
-/* NodeOS: musl's syscall layer, rerouted.
+/* WritOS: musl's syscall layer, rerouted.
  *
- * Upstream issues a `syscall` instruction here. On NodeOS that instruction
+ * Upstream issues a `syscall` instruction here. On WritOS that instruction
  * reaches a kernel whose numbering is unrelated to Linux's (Linux 1 is
- * `write`, NodeOS 1 is `process_create`), so instead every call becomes an
- * ordinary function call into liblx, which answers it in-process with NodeOS
+ * `write`, WritOS 1 is `process_create`), so instead every call becomes an
+ * ordinary function call into liblx, which answers it in-process with WritOS
  * handles. Everything else in musl keeps the Linux numbering and structure
  * layouts it was written against. See docs/MUSL.md. */
 

@@ -3,7 +3,7 @@
 //! Positions are (line, column) in characters, never bytes, so a cursor can
 //! not land inside a multi-byte character. Every edit goes through
 //! [`Buffer::replace`], which records an undo step first; that one choke point
-//! is what makes undo exact. Like the highlighter, this file has no NodeOS
+//! is what makes undo exact. Like the highlighter, this file has no WritOS
 //! dependencies and is tested on the host.
 
 extern crate alloc;

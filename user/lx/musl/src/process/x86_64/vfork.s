@@ -1,4 +1,4 @@
-/* NodeOS: vfork, through liblx (which reports ENOSYS for now). */
+/* WritOS: vfork, through liblx (which reports ENOSYS for now). */
 .global vfork
 .type vfork,@function
 vfork:

@@ -1,4 +1,4 @@
-/* NodeOS: the signal-return trampoline, through liblx. */
+/* WritOS: the signal-return trampoline, through liblx. */
 .global __restore_rt
 .hidden __restore_rt
 .type __restore_rt,@function

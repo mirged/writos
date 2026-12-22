@@ -76,12 +76,12 @@ static sound_module_t *sound_modules[] =
     #ifdef FEATURE_SOUND
     &DG_sound_module,
     #endif
-    /* NodeOS's own module (csrc/i_nodeossound.c), which talks to the `audio`
+    /* WritOS's own module (csrc/i_writossound.c), which talks to the `audio`
      * service. It is behind a separate flag from FEATURE_SOUND because that
      * one also pulls in SDL_mixer's header and libsamplerate's configuration
      * variables, neither of which exists here. */
-    #ifdef __NODEOS_SOUND__
-    &nodeos_sound_module,
+    #ifdef __WRITOS_SOUND__
+    &writos_sound_module,
     #endif
     NULL,
 };

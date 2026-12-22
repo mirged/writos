@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a NodeOS disk image with Hearts of Iron IV on it (docs/HOI4.md, M7):
+# Build a WritOS disk image with Hearts of Iron IV on it (docs/HOI4.md, M7):
 # the ordinary system disk, made large, plus
 #
 #   /system/linux        a Linux root: the game's libraries, Mesa (llvmpipe),
@@ -56,7 +56,7 @@ while IFS= read -r name; do
     entries+=("$game/$name")
 done < <(ls -A "$game")
 echo "build-hoi4-disk: copying ${#entries[@]} entries of the game (this takes a while)"
-"$root/tools/target/release/nodefs" put "$image" "${entries[@]}" /games/hoi4/
+"$root/tools/target/release/writfs" put "$image" "${entries[@]}" /games/hoi4/
 disk put "$image" "$root/build/goldberg/libsteam_api.so" "$root/build/goldberg/steam_appid.txt" "$root/build/goldberg/steam_settings" /games/hoi4/goldberg/
-"$root/tools/target/release/nodefs" fsck "$image"
+"$root/tools/target/release/writfs" fsck "$image"
 echo "build-hoi4-disk: $image ready"

@@ -1,6 +1,6 @@
 //! `usb`: USB keyboards and mice, on real machines.
 //!
-//! QEMU's machine has a PS/2 keyboard and mouse, and so did NodeOS. A laptop
+//! QEMU's machine has a PS/2 keyboard and mouse, and so did WritOS. A laptop
 //! has a PS/2 keyboard at best, and a desktop usually none: what people type
 //! on is USB. This service drives every xHCI controller the kernel found
 //! (`xhci`), recognises keyboards and mice -- directly on a port or behind
@@ -23,11 +23,11 @@ use alloc::format;
 use alloc::vec::Vec;
 use core::sync::atomic::{AtomicU32, Ordering};
 
-use libnode::abi::Signals;
-use libnode::device::Device;
-use libnode::wait::wait_any;
-use libnode::{println, Channel, Env};
-use nodeos_abi::HandleValue;
+use libwrit::abi::Signals;
+use libwrit::device::Device;
+use libwrit::wait::wait_any;
+use libwrit::{println, Channel, Env};
+use writos_abi::HandleValue;
 
 /// Where translated input goes.
 pub struct Input {
@@ -38,7 +38,7 @@ pub struct Input {
 /// How often the controllers are polled.
 const POLL_MS: u64 = 1;
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -89,7 +89,7 @@ static SLEEPER: AtomicU32 = AtomicU32::new(0);
 
 /// Nanoseconds since boot.
 pub fn now() -> u64 {
-    libnode::clock_ns()
+    libwrit::clock_ns()
 }
 
 /// Sleep for about `ms` milliseconds (the kernel's tick is one).

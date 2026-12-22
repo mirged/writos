@@ -1,4 +1,4 @@
-//! `stress` -- hostile-userspace regression cases for the NodeOS kernel.
+//! `stress` -- hostile-userspace regression cases for the WritOS kernel.
 //!
 //! Each case is one thing a buggy or malicious ring-3 program can do to the
 //! kernel. Run one per boot, because a case that finds its bug usually takes
@@ -36,12 +36,12 @@ use alloc::format;
 use alloc::string::String;
 use core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use libnode::abi::message::MessageDescriptor;
-use libnode::abi::types::{HandleInfo, MapFlags, MapWindow, ThreadParams};
-use libnode::abi::{Error, Rights, Syscall, WaitItem};
-use libnode::{println, sys, Env};
+use libwrit::abi::message::MessageDescriptor;
+use libwrit::abi::types::{HandleInfo, MapFlags, MapWindow, ThreadParams};
+use libwrit::abi::{Error, Rights, Syscall, WaitItem};
+use libwrit::{println, sys, Env};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -186,7 +186,7 @@ fn channel_pair() -> Result<(u64, u64), Error> {
 fn send_handles(channel: u64, handles: &[u32]) -> Result<u64, Error> {
     let descriptor = MessageDescriptor {
         kind: 0x5354_5253, // "STRS"
-        flags: libnode::abi::MessageFlags::NON_BLOCKING.0,
+        flags: libwrit::abi::MessageFlags::NON_BLOCKING.0,
         txid: 0,
         payload: 0,
         payload_len: 0,
@@ -206,7 +206,7 @@ fn query(handle: u64) -> Result<HandleInfo, Error> {
 
 /// Wait for `wanted` on one handle, until the absolute `deadline_ns`.
 fn wait_one(handle: u64, wanted: u32, deadline_ns: u64) -> Result<u32, Error> {
-    let mut item = WaitItem { handle: libnode::HandleValue(handle as u32), wanted, observed: 0, _reserved: 0 };
+    let mut item = WaitItem { handle: libwrit::HandleValue(handle as u32), wanted, observed: 0, _reserved: 0 };
     // SAFETY: `item` is one writable WaitItem.
     let raw = unsafe { sys::syscall3(Syscall::Wait, &mut item as *mut _ as u64, 1, deadline_ns) };
     status(raw).map(|_| item.observed)
@@ -215,7 +215,7 @@ fn wait_one(handle: u64, wanted: u32, deadline_ns: u64) -> Result<u32, Error> {
 /// Sleep by waiting on a fresh channel that nothing will ever write to.
 fn sleep_ms(ms: u64) {
     if let Ok((a, b)) = channel_pair() {
-        let _ = wait_one(a, libnode::abi::Signals::READABLE.0, libnode::clock_ns() + ms * 1_000_000);
+        let _ = wait_one(a, libwrit::abi::Signals::READABLE.0, libwrit::clock_ns() + ms * 1_000_000);
         close(a);
         close(b);
     }
@@ -254,7 +254,7 @@ fn make_stack() -> Result<(u64, u64, u64), Error> {
     Ok((vmo, base, base + size - 8))
 }
 
-const THREAD_TERMINATED: u32 = libnode::abi::Signals::THREAD_TERMINATED.0;
+const THREAD_TERMINATED: u32 = libwrit::abi::Signals::THREAD_TERMINATED.0;
 
 // A thread entry that never touches its stack: exits straight away. This lets
 // the non-canonical-RSP case create a thread that, if the kernel gets it to
@@ -489,7 +489,7 @@ fn bad_entry_case(case: &str, entry: u64, rsp: Option<u64>) -> Outcome {
         Ok(thread) => thread,
     };
     note(case, "thread created; waiting for it to be scheduled");
-    let observed = wait_one(thread, THREAD_TERMINATED, libnode::clock_ns() + 3_000_000_000);
+    let observed = wait_one(thread, THREAD_TERMINATED, libwrit::clock_ns() + 3_000_000_000);
     sleep_ms(200);
     close(thread);
     unmap(stack_base);
@@ -659,17 +659,17 @@ extern "C" fn witness_entry(_: u64) -> ! {
         // SAFETY: no arguments.
         unsafe { sys::syscall0(Syscall::Yield) };
     }
-    libnode::thread::exit(0)
+    libwrit::thread::exit(0)
 }
 
 extern "C" fn spinner_entry(_: u64) -> ! {
     SPIN_BEFORE.store(WITNESS.load(Ordering::Relaxed), Ordering::Relaxed);
-    let start = libnode::clock_ns();
-    while libnode::clock_ns() - start < SPIN_NS {
+    let start = libwrit::clock_ns();
+    while libwrit::clock_ns() - start < SPIN_NS {
         core::hint::spin_loop();
     }
     SPIN_AFTER.store(WITNESS.load(Ordering::Relaxed), Ordering::Relaxed);
-    libnode::thread::exit(0)
+    libwrit::thread::exit(0)
 }
 
 fn starvation_case(case: &str, params: ThreadParams) -> Outcome {
@@ -698,15 +698,15 @@ fn starvation_case(case: &str, params: ThreadParams) -> Outcome {
         Ok(t) => t,
         Err(e) => {
             WITNESS_STOP.store(true, Ordering::Relaxed);
-            let _ = wait_one(witness, THREAD_TERMINATED, libnode::clock_ns() + 1_000_000_000);
+            let _ = wait_one(witness, THREAD_TERMINATED, libwrit::clock_ns() + 1_000_000_000);
             close(witness);
             cleanup();
             return Outcome::Pass(format!("kernel refused the privileged class ({e:?})"));
         }
     };
-    let _ = wait_one(spinner, THREAD_TERMINATED, libnode::clock_ns() + 4 * SPIN_NS);
+    let _ = wait_one(spinner, THREAD_TERMINATED, libwrit::clock_ns() + 4 * SPIN_NS);
     WITNESS_STOP.store(true, Ordering::Relaxed);
-    let _ = wait_one(witness, THREAD_TERMINATED, libnode::clock_ns() + 1_000_000_000);
+    let _ = wait_one(witness, THREAD_TERMINATED, libwrit::clock_ns() + 1_000_000_000);
     close(spinner);
     close(witness);
     cleanup();
@@ -748,7 +748,7 @@ fn case_caps_undeclared(_: Option<u64>) -> Outcome {
             close(handle); // never started, so this frees it
             Outcome::Fail(
                 "process_create succeeded, but stress.nxf declares only CHANNEL+MEMORY; the launcher asks for u32::MAX \
-                 (libnode session::launch) and nothing narrows the grant to the NXF declaration"
+                 (libwrit session::launch) and nothing narrows the grant to the NXF declaration"
                     .into(),
             )
         }
@@ -757,7 +757,7 @@ fn case_caps_undeclared(_: Option<u64>) -> Outcome {
     }
 }
 
-const SECRET: [u8; 16] = *b"NODEOS-SECRET-42";
+const SECRET: [u8; 16] = *b"WRITOS-SECRET-42";
 
 /// A VMO holding SECRET, plus a MAP-only duplicate of it. The original handle
 /// is closed, so the duplicate is the only authority the process holds.
@@ -934,7 +934,7 @@ fn fuzz_value(rng: &mut Rng) -> u64 {
         15 => (1u64 << rng.below(64)).wrapping_sub(1),
         16 => [4095, 4096, 4097, 65536, 65537, 1 << 20, 1 << 32][rng.below(7) as usize],
         // A deadline: now, soon, or never.
-        17 => libnode::clock_ns() + rng.below(2_000_000),
+        17 => libwrit::clock_ns() + rng.below(2_000_000),
         _ => rng.next(),
     }
 }
@@ -971,7 +971,7 @@ fn fuzz_steer(call: Syscall, a: &mut [u64; 6], rng: &mut Rng) {
     // that never ends is correct, and only costs the fuzzer a worker. A
     // wait holds the objects it parks on, so closing them wakes nobody.
     if matches!(call, Syscall::Wait | Syscall::FutexWait) {
-        let soon = libnode::clock_ns() + 5_000_000;
+        let soon = libwrit::clock_ns() + 5_000_000;
         if a[2] == 0 || a[2] > soon {
             a[2] = soon - rng.below(5_000_000);
         }
@@ -1008,7 +1008,7 @@ fn fuzz_structured(
     for descriptor in descriptors.iter_mut() {
         *descriptor = MessageDescriptor {
             kind: rng.next() as u32,
-            flags: libnode::abi::MessageFlags::NON_BLOCKING.0 | if rng.below(4) == 0 { rng.next() as u32 } else { 0 },
+            flags: libwrit::abi::MessageFlags::NON_BLOCKING.0 | if rng.below(4) == 0 { rng.next() as u32 } else { 0 },
             txid: if rng.below(2) == 0 { 0 } else { rng.next() },
             payload: fuzz_value(rng),
             payload_len: [0, 1, 64, 4096, 65536, 65537, u32::MAX][rng.below(7) as usize],
@@ -1018,13 +1018,13 @@ fn fuzz_structured(
     }
     for item in items.iter_mut() {
         *item = WaitItem {
-            handle: libnode::HandleValue(fuzz_pool(rng) as u32),
+            handle: libwrit::HandleValue(fuzz_pool(rng) as u32),
             wanted: 1 << rng.below(8),
             observed: 0,
             _reserved: 0,
         };
     }
-    let soon = libnode::clock_ns() + rng.below(1_000_000);
+    let soon = libwrit::clock_ns() + rng.below(1_000_000);
     match call {
         Syscall::ChannelSend | Syscall::ChannelReceive => {
             a[0] = fuzz_pool(rng);
@@ -1129,7 +1129,7 @@ extern "C" fn fuzz_worker(index: u64) -> ! {
         }
         FUZZ_CALLS_DONE.fetch_add(1, Ordering::Relaxed);
     }
-    libnode::thread::exit(0)
+    libwrit::thread::exit(0)
 }
 
 fn fuzz_spawn(process: u64) -> Result<(), String> {
@@ -1218,7 +1218,7 @@ fn case_fuzz(parameter: Option<u64>) -> Outcome {
 
     // A fault in a worker is the fuzzer hitting itself, not a kernel bug.
     expect_fault(CASE);
-    let start = libnode::clock_ns();
+    let start = libwrit::clock_ns();
     if let Err(e) = fuzz_spawn(process) {
         return Outcome::Error(e);
     }
@@ -1231,7 +1231,7 @@ fn case_fuzz(parameter: Option<u64>) -> Outcome {
             fuzz_refill();
         }
         let done = FUZZ_CALLS_DONE.load(Ordering::Relaxed);
-        let elapsed = libnode::clock_ns() - start;
+        let elapsed = libwrit::clock_ns() - start;
         if done >= FUZZ_CALLS || elapsed >= FUZZ_SECONDS * 1_000_000_000 {
             break;
         }
@@ -1290,7 +1290,7 @@ fn case_fuzz(parameter: Option<u64>) -> Outcome {
     note(CASE, &format!("accepted (syscall:count):{accepted}"));
     Outcome::Pass(format!(
         "{done} calls in {} ms; {} blocked worker(s) replaced; the kernel stayed up",
-        (libnode::clock_ns() - start) / 1_000_000,
+        (libwrit::clock_ns() - start) / 1_000_000,
         FUZZ_REPLACED.load(Ordering::Relaxed)
     ))
 }

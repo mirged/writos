@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot NodeOS in QEMU and assert that everything reported success.
+# Boot WritOS in QEMU and assert that everything reported success.
 #
 # The kernel runs its self-tests on every boot, so "did the build work?" and
 # "did the system work?" are the same question, answered by reading the serial
@@ -7,7 +7,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISO="${ROOT}/build/nodeos-test.iso"
+ISO="${ROOT}/build/writos-test.iso"
 LOG="${ROOT}/build/serial.log"
 TIMEOUT="${TIMEOUT:-90}"
 

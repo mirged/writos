@@ -13,7 +13,7 @@ use crate::sync::IrqSpinLock;
 
 use alloc::vec::Vec;
 
-/// Kernel stack size. Deep enough for the worst nesting NodeOS allows
+/// Kernel stack size. Deep enough for the worst nesting WritOS allows
 /// (syscall -> object -> mm -> frame allocator), shallow enough that a
 /// thousand threads cost 8 MiB.
 pub const KERNEL_STACK_PAGES: usize = 4;

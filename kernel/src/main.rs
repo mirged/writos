@@ -1,8 +1,8 @@
-//! # NodeOS
+//! # WritOS
 //!
 //! An experimental capability-based, message-oriented microkernel for x86-64.
 //!
-//! NodeOS is deliberately *not* a Unix. There is no `fork`, no file
+//! WritOS is deliberately *not* a Unix. There is no `fork`, no file
 //! descriptors, no ambient authority, no `root`. The kernel implements exactly
 //! nine concepts -- address spaces, memory objects, processes, threads,
 //! channels, capabilities, timers, interrupts, and a scheduler -- and every
@@ -101,7 +101,7 @@ pub extern "C" fn kmain(magic: u32, info: u64) -> ! {
     if let Some(fb) = boot_info.framebuffer() {
         // Before anything else is logged worth reading: this is the only log
         // a machine without a serial port has.
-        drivers::fbcon::init(fb.addr, fb.width, fb.height, fb.pitch, fb.bpp, cmdline.contains("nodeos.fblog"));
+        drivers::fbcon::init(fb.addr, fb.width, fb.height, fb.pitch, fb.bpp, cmdline.contains("writos.fblog"));
     }
     match boot_info.framebuffer() {
         Some(fb) => info!(
@@ -115,10 +115,10 @@ pub extern "C" fn kmain(magic: u32, info: u64) -> ! {
         info!("module {:?}: {:#x}..{:#x} ({} KiB)", module.name, module.start, module.end, module.len() / 1024);
     }
 
-    if cmdline.contains("nodeos.tickless=off") {
+    if cmdline.contains("writos.tickless=off") {
         sched::disable_tickless();
     }
-    if cmdline.contains("nodeos.x2apic") {
+    if cmdline.contains("writos.x2apic") {
         arch::x86_64::apic::request_x2apic();
     }
 
@@ -149,10 +149,10 @@ pub extern "C" fn kmain(magic: u32, info: u64) -> ! {
     let boot_info = unsafe { boot_info.relocated(mm::layout::PHYSMAP_BASE) };
     // SAFETY: once, right after `mm::init`; nothing else uses the window.
     unsafe { drivers::fbcon::map() };
-    // `nodeos.selftest=off` skips the boot-time self-tests, which are most of
+    // `writos.selftest=off` skips the boot-time self-tests, which are most of
     // the kernel's boot time (scripts/boot-chart.py). The test boots never
     // pass it, so the tests still run on every `make test`.
-    let selftests = !boot_info.cmdline().is_some_and(|line| line.contains("nodeos.selftest=off"));
+    let selftests = !boot_info.cmdline().is_some_and(|line| line.contains("writos.selftest=off"));
     if selftests {
         mm::selftest();
     }
@@ -176,7 +176,7 @@ pub extern "C" fn kmain(magic: u32, info: u64) -> ! {
     if selftests {
         selftest::run();
     } else {
-        info!("self-tests skipped (nodeos.selftest=off)");
+        info!("self-tests skipped (writos.selftest=off)");
     }
 
     // ---- Syscalls and userspace ---------------------------------------------
@@ -189,7 +189,7 @@ pub extern "C" fn kmain(magic: u32, info: u64) -> ! {
     // After the scheduler and the syscall MSRs, which each AP sets up for
     // itself the same way, and before anything is launched onto them.
     // SAFETY: once, on the boot CPU.
-    let smp = !boot_info.cmdline().is_some_and(|line| line.contains("nodeos.nosmp"));
+    let smp = !boot_info.cmdline().is_some_and(|line| line.contains("writos.nosmp"));
     unsafe { arch::x86_64::smp::start_secondary_cpus(boot_info.rsdp(), smp) };
     // RAM above 4 GiB, now that the direct map covers it and the APs'
     // trampoline page table (which must be below 4 GiB) exists.
@@ -261,11 +261,11 @@ pub extern "C" fn kmain(magic: u32, info: u64) -> ! {
     let launched = unsafe { launch::launch_boot_modules(&boot_info, &devices) };
     info!("{} boot module(s) launched", launched.len());
 
-    // `nodeos.autotest` turns a boot into a test run: wait for userspace to
+    // `writos.autotest` turns a boot into a test run: wait for userspace to
     // finish, then power the machine off with a status that says whether it
     // worked. Without it the kernel simply idles, which is what a real system
     // does.
-    if boot_info.cmdline().is_some_and(|line| line.contains("nodeos.autotest")) {
+    if boot_info.cmdline().is_some_and(|line| line.contains("writos.autotest")) {
         let ok = launch::supervise(&launched, 30 * time::NANOS_PER_SEC);
         info!("autotest complete: {}", if ok { "PASS" } else { "FAIL" });
         arch::x86_64::qemu::power_off(ok);
@@ -367,7 +367,7 @@ fn banner() {
 
     kprintln!();
 
-    kprintln!("  \x1b[1mNodeOS {VERSION}\x1b[0m -- capability-based research microkernel (x86-64)");
+    kprintln!("  \x1b[1mWritOS {VERSION}\x1b[0m -- capability-based research microkernel (x86-64)");
 
     kprintln!();
 }

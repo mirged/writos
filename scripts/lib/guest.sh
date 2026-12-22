@@ -1,4 +1,4 @@
-# Shared by the interactive QEMU tests: boot NodeOS with a monitor port, type
+# Shared by the interactive QEMU tests: boot WritOS with a monitor port, type
 # at its shell, and read what it reports on the serial log.
 #
 # Source it after setting:
@@ -9,7 +9,7 @@
 # BOOTWAIT, MONITOR_DELAY and HOSTFWD (QEMU's hostfwd= value, e.g.
 # tcp:127.0.0.1:8080-:80, to reach a server in the guest).
 
-ISO="${ISO:-${ROOT}/build/nodeos.iso}"
+ISO="${ISO:-${ROOT}/build/writos.iso}"
 DISK="${DISK:-${ROOT}/build/disk.img}"
 MEMORY="${MEMORY:-512M}"
 ACCEL="${ACCEL:-}"

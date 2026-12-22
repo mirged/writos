@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Where a NodeOS boot spends its time, from a serial log.
+"""Where a WritOS boot spends its time, from a serial log.
 
     scripts/boot-chart.py build/linux-test.log
     make boot-chart            (boots the test ISO headless first)

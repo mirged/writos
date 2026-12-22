@@ -3,7 +3,7 @@
 //! A console client like the shell: its only authority is the console channel
 //! and the filesystem channel the shell handed it in its bootstrap message, and
 //! everything it prints came over one of those two. It exists to make the shape
-//! of a NodeOS process visible -- its capability set, its clock, a memory
+//! of a WritOS process visible -- its capability set, its clock, a memory
 //! object it is allowed to allocate, and the filesystem it can see -- without
 //! reaching for any device or kernel interface of its own.
 //!
@@ -17,12 +17,12 @@ extern crate alloc;
 use alloc::string::String;
 use core::fmt::Write;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto;
-use libnode::abi::CapClass;
-use libnode::{println, Channel, Env, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto;
+use libwrit::abi::CapClass;
+use libwrit::{println, Channel, Env, Error, Message};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -40,9 +40,9 @@ fn run(mut env: Env) -> i32 {
     let files = env.take_extra(0).map(Channel::from_handle);
 
     let mut report = String::new();
-    report.push_str("sysinfo: NodeOS system report\n");
+    report.push_str("sysinfo: WritOS system report\n");
 
-    let uptime_s = libnode::clock_ns() / 1_000_000_000;
+    let uptime_s = libwrit::clock_ns() / 1_000_000_000;
     let _ = writeln!(report, "  uptime:        {uptime_s} s");
     let _ = writeln!(report, "  capabilities:  {}", describe_caps(env.granted_mask()));
 
@@ -60,7 +60,7 @@ fn run(mut env: Env) -> i32 {
 
     // Prove the `MEMORY` capability is real by using it, and report what the
     // kernel returned. The object is dropped at the end of this scope.
-    match libnode::mem::Vmo::create(64 * 1024, false) {
+    match libwrit::mem::Vmo::create(64 * 1024, false) {
         Ok(vmo) => {
             let _ = writeln!(report, "  memory object: {} KiB allocated", vmo.size() / 1024);
         }

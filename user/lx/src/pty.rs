@@ -26,10 +26,10 @@ use alloc::collections::VecDeque;
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::Signals;
-use libnode::sync::SpinLock;
-use libnode::{Channel, Error, Handle, HandleValue, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::Signals;
+use libwrit::sync::SpinLock;
+use libwrit::{Channel, Error, Handle, HandleValue, Message};
 
 use crate::errno::*;
 
@@ -160,7 +160,7 @@ fn borrow(raw: u32) -> core::mem::ManuallyDrop<Channel> {
 fn close_handle(raw: u32) {
     if raw != 0 {
         // SAFETY: scalar argument; the handle is this end's own.
-        unsafe { libnode::sys::syscall1(nodeos_abi::Syscall::CapabilityClose, raw as u64) };
+        unsafe { libwrit::sys::syscall1(writos_abi::Syscall::CapabilityClose, raw as u64) };
     }
 }
 
@@ -200,7 +200,7 @@ impl PtyEnd {
         if self.handle == 0 {
             return None;
         }
-        borrow(self.handle).handle().duplicate(nodeos_abi::Rights(u32::MAX)).ok()
+        borrow(self.handle).handle().duplicate(writos_abi::Rights(u32::MAX)).ok()
     }
 
     /// Take in whatever the other end has sent.
@@ -508,7 +508,7 @@ pub fn relay_write(pty: &Shared, data: &[u8]) -> Result<(), i64> {
         written += sent?;
         if written < cooked.len() {
             let item = [(HandleValue(handle), Signals::WRITABLE.or(Signals::PEER_CLOSED))];
-            let _ = libnode::wait::wait_any(&item, libnode::clock_ns() + 50_000_000);
+            let _ = libwrit::wait::wait_any(&item, libwrit::clock_ns() + 50_000_000);
         }
     }
     Ok(())

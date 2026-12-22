@@ -3,7 +3,7 @@
 # consume a custom target JSON. See docs/BUILD.md.
 #
 # The differences from the kernel's configuration are the linker script (ring-3
-# layout, based at the NodeOS program window) and the target directory.
+# layout, based at the WritOS program window) and the target directory.
 [build]
 target-dir = "../target/user"
 # Naming the target explicitly -- even though it is the host triple -- puts

@@ -1,7 +1,7 @@
 //! The PS/2 controller: one 8042, two devices, two vectors.
 //!
 //! Every PC has one of these, and it is the only piece of the machine on which
-//! NodeOS drives *two* devices through a single pair of ports. The keyboard
+//! WritOS drives *two* devices through a single pair of ports. The keyboard
 //! and the mouse share a data port (0x60) and a status/command port (0x64),
 //! and the only thing that tells them apart is one bit of the status register.
 //! Getting that bit wrong is the classic PS/2 bug: a mouse packet delivered to

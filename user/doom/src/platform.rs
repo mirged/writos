@@ -1,7 +1,7 @@
 //! The `ndos_*` functions the C side calls, and the state behind them.
 //!
-//! Everything here is `extern "C"` and matches `include/nodeos_platform.h`.
-//! The C code holds no NodeOS handle and issues no syscall; it calls one of
+//! Everything here is `extern "C"` and matches `include/writos_platform.h`.
+//! The C code holds no WritOS handle and issues no syscall; it calls one of
 //! these, which is the only reason the port needed no changes to Doom's own
 //! sources beyond removing the parts that assume a Unix.
 //!
@@ -18,7 +18,7 @@
 //! * `ndos_kbd_read` still returns raw PS/2 scancodes, because Doom's key
 //!   table is thirty years old and works. They arrive as decoded events on the
 //!   channel and are re-encoded here into the byte stream the C decoder in
-//!   `doomgeneric_nodeos.c` already knew how to read.
+//!   `doomgeneric_writos.c` already knew how to read.
 //!
 //! # Single-threaded by construction
 //!
@@ -28,10 +28,10 @@
 
 use core::cell::UnsafeCell;
 
-use libnode::abi::proto::{self, wm_event};
-use libnode::abi::types::{MapFlags, MapWindow};
-use libnode::mem::{Mapping, Vmo};
-use libnode::{Channel, Handle, Message};
+use libwrit::abi::proto::{self, wm_event};
+use libwrit::abi::types::{MapFlags, MapWindow};
+use libwrit::mem::{Mapping, Vmo};
+use libwrit::{Channel, Handle, Message};
 
 /// Depth of the scancode queue between the compositor and Doom's own decoder.
 /// Doom drains it once a frame; this is several frames' worth of a fast
@@ -236,7 +236,7 @@ fn pump_events(platform: &mut Platform) {
                 }
                 platform.keys.push(event.scancode | if event.pressed != 0 { 0x00 } else { 0x80 });
             }
-            wm_event::CLOSE => libnode::exit(0),
+            wm_event::CLOSE => libwrit::exit(0),
             // The compositor replaced the surface: the window was maximized or
             // restored. Map the new object and bump the serial so the C blit
             // re-reads the geometry on its next frame. Doom's own 320x200
@@ -272,13 +272,13 @@ pub unsafe extern "C" fn ndos_write(buf: *const u8, len: usize) {
     // The kernel log takes UTF-8; Doom's output is ASCII, and anything that
     // is not is worth seeing as replacement characters rather than dropping.
     for chunk in bytes.utf8_chunks() {
-        libnode::print!("{}", chunk.valid());
+        libwrit::print!("{}", chunk.valid());
     }
 }
 
 /// `void *ndos_sbrk(size_t len)`
 ///
-/// Doom's heap comes from here rather than from libnode's allocator: the zone
+/// Doom's heap comes from here rather than from libwrit's allocator: the zone
 /// allocator asks for one block of several megabytes at startup, which is
 /// larger than the runtime heap a service is given, and Doom manages the
 /// result itself. Each call is a fresh memory object mapped into the heap
@@ -304,19 +304,19 @@ pub extern "C" fn ndos_sbrk(len: usize) -> *mut u8 {
 /// `void ndos_exit(int code)`
 #[no_mangle]
 pub extern "C" fn ndos_exit(code: i32) -> ! {
-    libnode::exit(code)
+    libwrit::exit(code)
 }
 
 /// `uint64_t ndos_time_ns(void)`
 #[no_mangle]
 pub extern "C" fn ndos_time_ns() -> u64 {
-    libnode::clock_ns()
+    libwrit::clock_ns()
 }
 
 /// `void ndos_yield(void)`
 #[no_mangle]
 pub extern "C" fn ndos_yield() {
-    libnode::yield_now();
+    libwrit::yield_now();
 }
 
 /// `const unsigned char *ndos_wad_data(size_t *len)`
@@ -407,7 +407,7 @@ pub unsafe extern "C" fn ndos_kbd_read(buf: *mut u8, len: usize) -> usize {
 // Sound
 // ---------------------------------------------------------------------------
 //
-// The C side (`csrc/i_nodeossound.c`) hands over samples it has already pulled
+// The C side (`csrc/i_writossound.c`) hands over samples it has already pulled
 // out of a DMX lump; everything below is the translation into `AUDIO_*`
 // messages. Doom's own scale for these is preserved as far as possible --
 // channel numbers become voice numbers unchanged, and a separation of 128 is

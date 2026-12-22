@@ -1,6 +1,6 @@
 //! Typed IPC messages.
 //!
-//! A NodeOS message is not a byte stream. It is a *typed record*:
+//! A WritOS message is not a byte stream. It is a *typed record*:
 //!
 //! ```text
 //! Message {

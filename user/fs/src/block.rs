@@ -1,15 +1,15 @@
 //! The disk `fs` serves: a virtio block device, or a disk image in RAM.
 //!
-//! QEMU gives NodeOS a virtio disk. A real machine has an NVMe or SATA
+//! QEMU gives WritOS a virtio disk. A real machine has an NVMe or SATA
 //! controller (or a USB stick) that no driver in this tree speaks yet, so the
 //! boot loader brings the disk image along as a module and the kernel hands
 //! it over as a `RAM_DISK` device: the same bytes, the same filesystems, kept
 //! until the machine is switched off.
 
-use libnode::device::Device;
-use libnode::mem::Mapping;
-use libnode::Error;
-use nodeos_abi::types::MapFlags;
+use libwrit::device::Device;
+use libwrit::mem::Mapping;
+use libwrit::Error;
+use writos_abi::types::MapFlags;
 
 use crate::virtio::{VirtioBlk, MAX_TRANSFER, SECTOR_SIZE};
 

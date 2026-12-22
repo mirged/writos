@@ -1,11 +1,11 @@
 # Prebuilt image
 
-`nodeos.iso` is a bootable BIOS ISO built from this tree, so you can watch the
+`writos.iso` is a bootable BIOS ISO built from this tree, so you can watch the
 system come up without installing a Rust toolchain:
 
 ```sh
 qemu-system-x86_64 -machine q35 -cpu qemu64 -m 512M \
-    -cdrom prebuilt/nodeos.iso -serial stdio -display none -no-reboot
+    -cdrom prebuilt/writos.iso -serial stdio -display none -no-reboot
 ```
 
 It boots the "autotest" GRUB entry, which runs the kernel self-tests, launches

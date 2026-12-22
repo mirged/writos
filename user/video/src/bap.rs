@@ -97,7 +97,7 @@ impl<'a> Video<'a> {
             return Err("the file holds no frames");
         }
         if frames.len() < header.frames {
-            libnode::println!("video: file is truncated; playing {} of {} frames", frames.len(), header.frames);
+            libwrit::println!("video: file is truncated; playing {} of {} frames", frames.len(), header.frames);
             header.frames = frames.len();
         }
         Ok(Self { data, header, frames })

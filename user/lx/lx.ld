@@ -1,8 +1,8 @@
-/* NodeOS layout for C programs linked against musl and liblx.
+/* WritOS layout for C programs linked against musl and liblx.
  *
  * The same program window and the same three permission-class segments as
  * `user/link/user.ld`, so `nxfpack` and the loader treat a musl program
- * exactly like any other NodeOS program. Three additions, all for the C
+ * exactly like any other WritOS program. Three additions, all for the C
  * runtime:
  *
  *  - The ELF header and program headers are mapped, at the start of the text

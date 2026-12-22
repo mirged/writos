@@ -1,4 +1,4 @@
-# Build NodeOS and run the fast tests on every push and pull request.
+# Build WritOS and run the fast tests on every push and pull request.
 #
 # Host-only tests run first; the QEMU suites use KVM, which GitHub's Linux
 # runners expose once /dev/kvm is made accessible. The slow suites that
@@ -19,7 +19,7 @@ jobs:
         run: rustup show && rustup component add rustfmt clippy
       - name: Host unit tests
         run: |
-          make test-shell-parser test-nodefs test-fat-read test-terminal test-editor test-doom-libc
+          make test-shell-parser test-writfs test-fat-read test-terminal test-editor test-doom-libc
 
   qemu:
     runs-on: ubuntu-24.04

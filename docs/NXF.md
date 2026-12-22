@@ -1,4 +1,4 @@
-# NXF -- the NodeOS eXecutable Format
+# NXF -- the WritOS eXecutable Format
 
 ## Why not ELF
 

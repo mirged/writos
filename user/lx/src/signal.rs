@@ -31,9 +31,9 @@
 use alloc::vec::Vec;
 use core::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 
-use libnode::sync::SpinLock;
-use nodeos_abi::types::{UpcallFrame, UPCALL_FAULT, UPCALL_SYSCALL};
-use nodeos_abi::Syscall;
+use libwrit::sync::SpinLock;
+use writos_abi::types::{UpcallFrame, UPCALL_FAULT, UPCALL_SYSCALL};
+use writos_abi::Syscall;
 
 use crate::errno::*;
 
@@ -274,8 +274,8 @@ fn default_action(signal: i32) {
 pub fn die(signal: i32) -> ! {
     crate::fs::reset_console_mode();
     crate::fs::flush_mirrors();
-    libnode::println!("lx: killed by signal {signal}");
-    libnode::exit(-signal)
+    libwrit::println!("lx: killed by signal {signal}");
+    libwrit::exit(-signal)
 }
 
 const SI_USER: i32 = 0;
@@ -422,7 +422,7 @@ pub(crate) fn report_fault(rip: u64, rsp: u64) {
         return;
     }
     if let Some((path, offset)) = crate::mm::describe(rip) {
-        libnode::println!("lx: fault: in {path} at {offset:#x}");
+        libwrit::println!("lx: fault: in {path} at {offset:#x}");
     }
     if rsp % 8 != 0 || rsp == 0 {
         return;
@@ -434,8 +434,8 @@ pub(crate) fn report_fault(rip: u64, rsp: u64) {
         // there, rather than fault in here and report the wrong signal.
         if i == 0 || at % 4096 == 0 {
             // SAFETY: scalar arguments.
-            let raw = unsafe { libnode::sys::syscall2(Syscall::MemoryQuery, 0, at & !4095) };
-            if libnode::sys::status(raw).is_err() {
+            let raw = unsafe { libwrit::sys::syscall2(Syscall::MemoryQuery, 0, at & !4095) };
+            if libwrit::sys::status(raw).is_err() {
                 break;
             }
         }
@@ -443,7 +443,7 @@ pub(crate) fn report_fault(rip: u64, rsp: u64) {
         // mapped; a fault here anyway is caught by REPORTING above.
         let word = unsafe { (at as *const u64).read_volatile() };
         if let Some((path, offset)) = crate::mm::describe(word) {
-            libnode::println!("lx: fault:   stack+{:#x}: {path} at {offset:#x}", i * 8);
+            libwrit::println!("lx: fault:   stack+{:#x}: {path} at {offset:#x}", i * 8);
             shown += 1;
             if shown == 40 {
                 break;
@@ -467,7 +467,7 @@ extern "C" fn upcall_dispatch(frame: &mut UpcallFrame) {
         let signal = fault_signal(frame.vector);
         let action = ACTIONS.lock()[signal as usize];
         if action.handler == SIG_DFL || action.handler == SIG_IGN || slot.mask.load(Ordering::Acquire) & bit(signal) != 0 {
-            libnode::println!(
+            libwrit::println!(
                 "lx: fault: vector {} at {:#x}, address {:#x}",
                 frame.vector, frame.rip, frame.address
             );
@@ -525,7 +525,7 @@ extern "C" {
 /// Register the upcall entry. Called once, at startup.
 pub fn init() {
     // SAFETY: scalar argument: the address of the entry above.
-    unsafe { libnode::sys::syscall1(Syscall::UpcallRegister, __lx_upcall as unsafe extern "C" fn() as usize as u64) };
+    unsafe { libwrit::sys::syscall1(Syscall::UpcallRegister, __lx_upcall as unsafe extern "C" fn() as usize as u64) };
 }
 
 // ---------------------------------------------------------------------------
@@ -625,8 +625,8 @@ pub unsafe fn sigaltstack(new: *const u64, old: *mut u64) -> i64 {
         (sp, size)
     };
     // SAFETY: scalar arguments.
-    let raw = unsafe { libnode::sys::syscall2(Syscall::ThreadSetAltStack, sp, size) };
-    if let Err(error) = libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall2(Syscall::ThreadSetAltStack, sp, size) };
+    if let Err(error) = libwrit::sys::status(raw) {
         return -from_error(error);
     }
     slot.alt_sp.store(sp, Ordering::Relaxed);

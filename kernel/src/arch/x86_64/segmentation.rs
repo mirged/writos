@@ -18,7 +18,7 @@
 //!
 //! # Interrupt stacks
 //!
-//! NodeOS uses the IST only for faults that mean *the current stack cannot be
+//! WritOS uses the IST only for faults that mean *the current stack cannot be
 //! trusted*: `#DF`, `#NMI`, `#MC`, `#DB`. Everything else -- including `#PF`
 //! and every hardware IRQ -- lands on `TSS.RSP0`, i.e. the kernel stack of the
 //! thread that was interrupted. That is what makes blocking inside a page
@@ -27,7 +27,7 @@
 //! thread.
 //!
 //! The red zone hazard that usually forces kernels to use the IST everywhere
-//! does not apply here, because the NodeOS kernel executes with interrupts
+//! does not apply here, because the WritOS kernel executes with interrupts
 //! disabled (see `docs/ARCHITECTURE.md`, "Interrupt discipline").
 
 use core::mem::size_of;
@@ -279,7 +279,7 @@ pub unsafe fn init_syscall(entry: u64) {
         cpu::wrmsr(cpu::MSR_LSTAR, entry);
 
         // Bits cleared in RFLAGS on entry. Clearing IF is the load-bearing one:
-        // the NodeOS kernel runs with interrupts disabled. DF must be clear for
+        // the WritOS kernel runs with interrupts disabled. DF must be clear for
         // the SysV ABI, TF/NT/AC are cleared so userspace cannot single-step
         // or alignment-check the kernel.
         const RFLAGS_IF: u64 = 1 << 9;

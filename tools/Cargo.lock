@@ -3,23 +3,23 @@
 version = 4
 
 [[package]]
-name = "nodefs"
-version = "0.1.0"
-
-[[package]]
-name = "nodefs-tool"
-version = "0.1.0"
-dependencies = [
- "nodefs",
-]
-
-[[package]]
-name = "nodeos-abi"
-version = "0.1.0"
-
-[[package]]
 name = "nxfpack"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
- "nodeos-abi",
+ "writos-abi",
 ]
+
+[[package]]
+name = "writfs"
+version = "0.2.0"
+
+[[package]]
+name = "writfs-tool"
+version = "0.2.0"
+dependencies = [
+ "writfs",
+]
+
+[[package]]
+name = "writos-abi"
+version = "0.2.0"

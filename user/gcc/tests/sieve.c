@@ -1,4 +1,4 @@
-/* Compiled on NodeOS by GCC: make test-gcc. A little of everything a C
+/* Compiled on WritOS by GCC: make test-gcc. A little of everything a C
  * compiler has to get right -- loops, recursion, structs, function pointers,
  * floating point, the heap, varargs and stdio -- with output that is easy to
  * check from the host. */
@@ -51,7 +51,7 @@ int main(int argc, char **argv)
 	say("sorted: %s %s %s", points[0].name, points[1].name, points[2].name);
 	say("sqrt(2) = %.6f, sin(1) = %.4f", sqrt(2.0), sin(1.0));
 
-	char word[] = "nodeos";
+	char word[] = "writos";
 	for (size_t i = 0, n = strlen(word); i < n / 2; i++) {
 		char t = word[i];
 		word[i] = word[n - 1 - i];

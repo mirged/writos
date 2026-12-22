@@ -1,22 +1,7 @@
-# NodeOS
+# WritOS
 
 An experimental capability-based, message-oriented microkernel for x86-64,
 written in Rust from scratch. It is deliberately **not** a Unix.
-
-```
-             Applications (shell, doom, curl, kirc)
-                     |
-                Typed IPC
-                     |
-              Userspace services
-   +------------+---------+---------+---------+---------+
-   | display    | console |   fs    | audio   |   net   |
-   +------------+---------+---------+---------+---------+
-                     |
-                Microkernel
-                     |
-                  Hardware
-```
 
 ## What is actually implemented
 
@@ -39,7 +24,7 @@ and the whole thing runs in QEMU today.
 | Typed IPC channels, capability transfer, backpressure, call/reply | working |
 | 60-syscall ABI over `SYSCALL`/`iretq`, validated user pointers | working |
 | NXF executable format, loader, and host packer | working |
-| Userspace runtime (`libnode`) and `init` running in ring 3 | working |
+| Userspace runtime (`libwrit`) and `init` running in ring 3 | working |
 | Per-process resource namespaces (kernel object + launcher policy) | partial |
 | User x87/SSE state preserved across every entry from ring 3 | working |
 | `Device` capability: boot framebuffer + PS/2 keyboard + PS/2 mouse | working |
@@ -55,11 +40,11 @@ and the whole thing runs in QEMU today.
 | Unmodified Linux binaries, typed by path at the shell (glibc root at `/system/linux`) | working: static and dynamic glibc, C++, Debian `ls`/`sort`/`sha256sum` |
 | Networking: e1000, ARP/IPv4/TCP/UDP, DHCP, socket service (`docs/NET.md`) | working |
 | Linux sockets and name resolution through liblx | working: curl 8.11, kirc 1.2 |
-| GCC 14.2 and binutils 2.43 running on NodeOS (`docs/GCC.md`) | working: C |
+| GCC 14.2 and binutils 2.43 running on WritOS (`docs/GCC.md`) | working: C |
 | Wayland for Linux programs: a compositor inside liblx, AF_UNIX sockets with descriptor passing | working: SDL2, keyboard and pointer |
 | OpenGL and EGL in software (Mesa llvmpipe) | working: desktop GL 4.5 |
 | Hearts of Iron IV, the unmodified Linux build (`docs/HOI4.md`) | menu and campaign playable, slowly (4-6 fps) |
-| NodeFS: copy-on-write, checksummed, crash-consistent disk (`docs/FILESYSTEM.md`) | working; FAT still mounts |
+| WritFS: copy-on-write, checksummed, crash-consistent disk (`docs/FILESYSTEM.md`) | working; FAT still mounts |
 | Real PCs from a USB stick: UEFI, USB keyboard and mouse, external monitor (`docs/HARDWARE.md`) | tested in QEMU (UEFI, xHCI, two GPUs); disk in RAM, no network or sound |
 | Userspace services: `fs`, `net`, `display`, `console`, `audio`, `usb`, started by the kernel's launcher in dependency order | working |
 
@@ -87,7 +72,7 @@ lists them all.
 ```sh
 make test         # headless kernel self-tests
 make test-fs      # filesystem I/O through the shell
-make test-snapshot # NodeFS snapshot and rollback at the shell, checked on the host
+make test-snapshot # WritFS snapshot and rollback at the shell, checked on the host
 make test-httpd   # listening sockets: httpd and a Linux server, fetched from the host
 make test-apps    # run the console apps from the shell
 make test-cc      # compile and run a C program
@@ -97,7 +82,7 @@ make test-linux   # run unmodified Linux binaries: glibc static and dynamic, C++
 make test-gl      # draw with OpenGL (Mesa llvmpipe) on Wayland and check the picture
 make test-net     # DHCP, a TCP fetch and a DNS lookup through the stack
 make test-curl    # build curl and fetch from the host and the internet
-make test-gcc     # build GCC for NodeOS, then compile and run C programs with it
+make test-gcc     # build GCC for WritOS, then compile and run C programs with it
 make test-kirc    # build kirc and talk to an IRC server on the host
 make test-audio   # check sound using QEMU's wav backend
 make test-video   # play the demo video and check the picture and the sound
@@ -107,11 +92,11 @@ make test-fat-read # fragmented files and batched disk reads
 make debug        # boot and wait for GDB on :1234
 ```
 
-`build/nodeos.iso` is a hybrid BIOS/UEFI boot image. To boot a physical
+`build/writos.iso` is a hybrid BIOS/UEFI boot image. To boot a physical
 machine, write that ISO to a USB drive with an image writer (for example,
 Rufus in DD mode or `dd`), then select the USB device from the firmware boot
 menu. Writing an image erases the selected drive. On Linux, first identify the
-whole USB device with `lsblk`, then run `sudo dd if=build/nodeos.iso
+whole USB device with `lsblk`, then run `sudo dd if=build/writos.iso
 of=/dev/sdX bs=4M status=progress oflag=sync` with `/dev/sdX` replaced by the
 correct device (not a partition such as `/dev/sdX1`).
 
@@ -120,7 +105,7 @@ from an NXF module, and `init` report back from ring 3.
 
 ## The shell
 
-NodeOS boots directly to a full-screen text shell. There is no graphical
+WritOS boots directly to a full-screen text shell. There is no graphical
 desktop, taskbar, pointer, tiling or window chrome. The display service only
 brokers the screen and keyboard: starting a full-screen application temporarily
 hands it the display; exiting restores the console's exact previous contents.
@@ -177,7 +162,7 @@ path. `grep` searches literal text and includes line numbers. `more` pages text
 with Space, Enter or q. The normal filesystem commands remain: `ls`, `cat`,
 `write`, `append`, `touch`, `mkdir`, `rm`, `stat`, `df` and `fstest`, and
 `mv`, `head`/`tail [-n N]`, `wc`, `find [dir] [text]`, `rmdir`, `rm -r` and
-`ls -l` (exact sizes, one entry per line). `mv` renames atomically on NodeFS,
+`ls -l` (exact sizes, one entry per line). `mv` renames atomically on WritFS,
 directories included, and refuses to replace a file without `-f`; on a FAT
 disk it copies and deletes, so it moves files only. Writes use exact text;
 include `\n` in a quoted argument when you want a trailing newline.
@@ -271,15 +256,15 @@ sum 1..10 = 55
 ## Linux programs
 
 Unmodified C programs written for Linux build against musl and run on
-NodeOS. `make lx-apps` fetches musl 1.2.6 and Lua 5.4.7 (from
+WritOS. `make lx-apps` fetches musl 1.2.6 and Lua 5.4.7 (from
 github.com/lua/lua), builds both, and the next `make` puts them on the disk:
 
 ```
 /home> lua examples/hello.lua
-hello from Lua 5.4 on NodeOS
+hello from Lua 5.4 on WritOS
 fib(20) = 6765
 ...
-nodeos> lua
+writos> lua
 Lua 5.4.7  Copyright (C) 1994-2024 Lua.org, PUC-Rio
 > print(6*7)
 42
@@ -344,20 +329,20 @@ sockets, IPv6, TLS) and what each of those would cost.
 
 ## Hearts of Iron IV
 
-The largest Linux program NodeOS runs is a commercial game: the unmodified
+The largest Linux program WritOS runs is a commercial game: the unmodified
 Linux build of Hearts of Iron IV, with its own glibc, SDL2 and OpenGL, on a
 Wayland compositor inside liblx and Mesa's software renderer. It reaches the
 main menu in about three minutes, and a campaign starts and plays, at 4-6
 frames a second on 8 virtual CPUs. You need your own copy of the game:
 
 ```sh
-make run-hoi4  # boots the interactive NodeOS shell with the game disk attached
+make run-hoi4  # boots the interactive WritOS shell with the game disk attached
 ```
 
 The system boots to the shell; it does not start the game automatically. Type
 `source /home/hoi4` when you want to launch it.
 
-The HOI4 disk also includes the Linux kernel and initramfs for NodeOS's `vm`
+The HOI4 disk also includes the Linux kernel and initramfs for WritOS's `vm`
 command. The first run needs your Steam game files and a host kernel/initramfs
 build environment; the guest needs nested KVM enabled on the host
 ([`docs/VM.md`](docs/VM.md)). `make hoi4-disk` rebuilds the disk image.
@@ -379,10 +364,10 @@ module comments, not hidden.
 ```
 kernel/     the microkernel
 abi/        the kernel/userspace contract: syscalls, errors, NXF, protocols
-user/       libnode (the userspace runtime) and userspace programs
+user/       libwrit (the userspace runtime) and userspace programs
 user/lx/    liblx, the Linux personality: syscalls, sockets, Wayland
-nodefs/     the NodeFS on-disk format, shared by the fs service and tools
-tools/      nxfpack (ELF -> NXF), nodefs, syscall-census, wl-headless
+writfs/     the WritFS on-disk format, shared by the fs service and tools
+tools/      nxfpack (ELF -> NXF), writfs, syscall-census, wl-headless
 scripts/    builds of upstream programs, disk images and the QEMU tests
 tests/      the hostile-userspace stress cases
 grub/       boot loader configuration
@@ -407,17 +392,17 @@ docs/       design documents
   needs for it.
 * [`docs/NET.md`](docs/NET.md) -- the network: smoltcp over the e1000 driver, the
   socket service, liblx's Linux sockets, and what networking cannot do yet.
-* [`docs/FILESYSTEM.md`](docs/FILESYSTEM.md) -- NodeFS: copy-on-write,
+* [`docs/FILESYSTEM.md`](docs/FILESYSTEM.md) -- WritFS: copy-on-write,
   checksums, and how it survives a crash.
 * [`docs/LAYOUT.md`](docs/LAYOUT.md) -- where things live on the disk.
-* [`docs/GCC.md`](docs/GCC.md) -- building GCC and binutils for NodeOS, and
+* [`docs/GCC.md`](docs/GCC.md) -- building GCC and binutils for WritOS, and
   running them there.
 * [`docs/HOI4.md`](docs/HOI4.md) -- running Hearts of Iron IV: the milestones,
   what each one needed, and the measurements.
 
 ## Licence
 
-NodeOS is released under the [MIT License](LICENSE). The Doom port in
+WritOS is released under the [MIT License](LICENSE). The Doom port in
 `user/doom/csrc/` is GPL-2.0-or-later, and other third-party files and
 the programs the build downloads or copies from the host keep their own
 licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

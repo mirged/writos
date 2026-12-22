@@ -48,7 +48,7 @@ const APIC_BASE_X2APIC: u64 = 1 << 10;
 /// First x2APIC MSR; register `offset` is at `X2APIC_MSR + offset / 16`.
 const X2APIC_MSR: u32 = 0x800;
 
-/// Whether `nodeos.x2apic` asked for x2APIC mode even though the firmware
+/// Whether `writos.x2apic` asked for x2APIC mode even though the firmware
 /// left the APIC in xAPIC mode: how QEMU exercises the x2APIC path.
 static WANT_X2APIC: AtomicBool = AtomicBool::new(false);
 
@@ -159,7 +159,7 @@ pub unsafe fn init(tick_hz: u32) {
         crate::info!("local APIC: x2APIC mode (left on by the firmware)");
     } else if WANT_X2APIC.load(Ordering::Relaxed) && cpu::cpuid(1, 0).2 & (1 << 21) != 0 {
         X2APIC.store(true, Ordering::Release);
-        crate::info!("local APIC: x2APIC mode (nodeos.x2apic)");
+        crate::info!("local APIC: x2APIC mode (writos.x2apic)");
     }
     // SAFETY: bring-up on the boot CPU.
     unsafe { enable_this_cpu() };

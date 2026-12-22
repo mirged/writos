@@ -1,4 +1,4 @@
-//! `cc` -- a small C compiler that runs on NodeOS.
+//! `cc` -- a small C compiler that runs on WritOS.
 //!
 //! It reads a C source file through the shell's filesystem channel, compiles
 //! the subset described in `parse.rs` to the stack machine in `vm.rs`, and runs
@@ -7,7 +7,7 @@
 //! -- is in this one process.
 //!
 //! ```
-//! nodeos> run /bin/cc.nxf /TESTS/HELLO.C
+//! writos> run /bin/cc.nxf /TESTS/HELLO.C
 //! hello, world
 //! ```
 //!
@@ -29,11 +29,11 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto;
-use libnode::{println, Channel, Env, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto;
+use libwrit::{println, Channel, Env, Message};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }

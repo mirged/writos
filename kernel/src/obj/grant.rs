@@ -5,7 +5,7 @@
 //! original's. Revoking a grant marks it dead, and a handle is valid only if
 //! neither its own grant nor any ancestor has been revoked.
 //!
-//! That gives NodeOS transitive revocation for free: revoke the grant you
+//! That gives WritOS transitive revocation for free: revoke the grant you
 //! handed to a service and every capability that service derived from it --
 //! including ones it passed on to third parties -- stops working at the same
 //! instant, without the kernel having to track where they went.

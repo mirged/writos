@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Boot NodeOS, start mlcde from the shell, and check that it manages windows.
+"""Boot WritOS, start mlcde from the shell, and check that it manages windows.
 
     scripts/desktop-test.py [disk]
 
@@ -46,14 +46,14 @@ def main():
     log = BUILD / 'desktop-serial.log'
     log.unlink(missing_ok=True)
     failures = []
-    with tempfile.TemporaryDirectory(prefix='nodeos-desktop-') as temp:
+    with tempfile.TemporaryDirectory(prefix='writos-desktop-') as temp:
         temp = Path(temp)
         disk = temp / 'disk.img'
         shutil.copyfile(source, disk)
         with (BUILD / 'desktop-qemu.log').open('wb') as errors:
             proc = subprocess.Popen(
                 ['qemu-system-x86_64', '-machine', 'q35', '-cpu', 'max', '-m', '2G', '-boot', 'd',
-                 '-no-reboot', '-display', 'none', '-cdrom', str(BUILD / 'nodeos.iso'),
+                 '-no-reboot', '-display', 'none', '-cdrom', str(BUILD / 'writos.iso'),
                  '-drive', f'file={disk},if=virtio,format=raw', '-audiodev', 'none,id=snd0',
                  '-device', 'AC97,audiodev=snd0', '-serial', f'file:{log}',
                  '-qmp', f'unix:{temp}/qmp.sock,server=on,wait=off'],

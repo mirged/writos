@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the Linux programs that run on NodeOS through musl and liblx, and pack
+# Build the Linux programs that run on WritOS through musl and liblx, and pack
 # each as an NXF in build/lx/:
 #
 #   hello.nxf   user/lx/tests/hello.c: stdio, malloc, floats, errno
@@ -26,16 +26,16 @@ lua_src=$cache/lua-${lua_tag#v}
 cc=$root/scripts/lx-cc
 mkdir -p "$out" "$cache"
 
-# Every `syscall` instruction left in a program must belong to libnode or
-# liblx -- Rust code speaking the NodeOS ABI. One inside a C function would be
-# musl (or the program) handing the NodeOS kernel a Linux syscall number:
-# Linux 1 is `write`, NodeOS 1 is `process_create`.
+# Every `syscall` instruction left in a program must belong to libwrit or
+# liblx -- Rust code speaking the WritOS ABI. One inside a C function would be
+# musl (or the program) handing the WritOS kernel a Linux syscall number:
+# Linux 1 is `write`, WritOS 1 is `process_create`.
 check_no_raw_syscalls() {
     offenders=$(objdump -d "$1" |
         awk '/^[0-9a-f]+ <.*>:$/ { fn = $2 } /\tsyscall *$/ { print fn }' |
-        sort -u | grep -vE '^<(_R|__libnode_start>|__libnode_main>|__lx_syscall>|__lx_thread_entry>|__lx_final_exit>|__lx_unmapself>|__lx_upcall>|__lx_clone_child>|__lx_enter_linux>)' || true)
+        sort -u | grep -vE '^<(_R|__libwrit_start>|__libwrit_main>|__lx_syscall>|__lx_thread_entry>|__lx_final_exit>|__lx_unmapself>|__lx_upcall>|__lx_clone_child>|__lx_enter_linux>)' || true)
     if [ -n "$offenders" ]; then
-        echo "build-lx-apps: $1 issues raw syscalls outside libnode/liblx:" >&2
+        echo "build-lx-apps: $1 issues raw syscalls outside libwrit/liblx:" >&2
         echo "$offenders" >&2
         exit 1
     fi

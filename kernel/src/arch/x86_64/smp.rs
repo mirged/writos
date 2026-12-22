@@ -265,7 +265,7 @@ static APIC_IDS: [AtomicU32; percpu::MAX_CPUS] = [const { AtomicU32::new(0) }; p
 /// boot CPU's local APIC are up; with interrupts enabled or not.
 pub unsafe fn start_secondary_cpus(rsdp: Option<*const u8>, enabled: bool) -> usize {
     if !enabled {
-        crate::info!("smp: disabled on the command line (nodeos.nosmp); one CPU");
+        crate::info!("smp: disabled on the command line (writos.nosmp); one CPU");
         return 1;
     }
     let Some(rsdp) = rsdp else {

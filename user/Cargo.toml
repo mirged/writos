@@ -1,10 +1,10 @@
 [workspace]
 resolver = "2"
-members = ["libnode", "libdraw", "lx", "init", "console", "display", "shell", "doom", "audio", "fs", "usb", "sysinfo", "top", "prof", "tree", "bench", "edit", "cc", "net", "netprobe", "httpd", "vm", "../tests/stress/guest", "video"]
+members = ["libwrit", "libdraw", "lx", "init", "console", "display", "shell", "doom", "audio", "fs", "usb", "sysinfo", "top", "prof", "tree", "bench", "edit", "cc", "net", "netprobe", "httpd", "vm", "../tests/stress/guest", "video"]
 
 [workspace.dependencies]
-nodeos-abi = { path = "../abi" }
-libnode = { path = "libnode" }
+writos-abi = { path = "../abi" }
+libwrit = { path = "libwrit" }
 libdraw = { path = "libdraw" }
 
 [profile.release]

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the NodeOS musl sysroot: upstream musl with liblx's seven-file overlay.
+# Build the WritOS musl sysroot: upstream musl with liblx's seven-file overlay.
 #
 #   scripts/build-musl.sh [sysroot]        default: build/sysroot
 #
@@ -34,7 +34,7 @@ tar -xzf "$tarball" -C "$root/build"
 cp -R "$root/user/lx/musl/." "$src/"
 
 cd "$src"
-# `-fno-pie`: NodeOS programs are linked position-dependent at the program
+# `-fno-pie`: WritOS programs are linked position-dependent at the program
 # window (user/lx/lx.ld), so there is no reason to pay for PIC code.
 CC=${CC:-gcc} CFLAGS="-O2 -fno-pie" ./configure --prefix="$sysroot" \
     --disable-shared --disable-wrapper >/dev/null
@@ -43,7 +43,7 @@ rm -rf "$sysroot"
 make install >/dev/null
 
 # The proof the overlay is complete: no object in libc.a may contain a raw
-# `syscall`. One that did would hand the NodeOS kernel a Linux syscall number.
+# `syscall`. One that did would hand the WritOS kernel a Linux syscall number.
 if objdump -d "$sysroot/lib/libc.a" | grep -qE '\ssyscall\s*$'; then
     echo "build-musl: libc.a still contains a raw syscall instruction:" >&2
     objdump -d "$sysroot/lib/libc.a" | grep -B20 -E '\ssyscall\s*$' | grep -E '^[0-9a-f]+ <|syscall' >&2

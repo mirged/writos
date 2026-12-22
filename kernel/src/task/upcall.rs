@@ -25,8 +25,8 @@
 
 use alloc::sync::Arc;
 
-use nodeos_abi::types::{UpcallFrame, UPCALL_FAULT, UPCALL_INTERRUPT, UPCALL_SYSCALL};
-use nodeos_abi::Error;
+use writos_abi::types::{UpcallFrame, UPCALL_FAULT, UPCALL_INTERRUPT, UPCALL_SYSCALL};
+use writos_abi::Error;
 
 use crate::arch::x86_64::trap::TrapFrame;
 use crate::mm::{layout, uaccess};

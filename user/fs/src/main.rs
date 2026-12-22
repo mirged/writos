@@ -2,7 +2,7 @@
 //!
 //! Holds the virtio block device the boot launcher grants under
 //! `CapClass::Device`, and serves `abi::proto`'s `FS_*` kinds over a channel
-//! to anyone the launcher introduces. Nothing else in NodeOS can reach a
+//! to anyone the launcher introduces. Nothing else in WritOS can reach a
 //! sector, and nothing else needs to: a client asks for a path and gets bytes.
 //!
 //! ```text
@@ -29,7 +29,7 @@
 //! the channel it was issued on. It is not a handle: a client cannot pass it
 //! to another process and have it mean anything, and this service will not
 //! honour one from a channel that did not open it. That is weaker than the
-//! rest of NodeOS, where authority travels as handles, and it is the reason
+//! rest of WritOS, where authority travels as handles, and it is the reason
 //! `FS_CLOSE` has to exist -- see the note on it in `abi::proto`.
 
 #![no_std]
@@ -45,19 +45,19 @@ mod volume;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto::{self, fs_kind};
-use libnode::abi::types::device_kind;
-use libnode::abi::Signals;
-use libnode::device::Device;
-use libnode::wait::wait_any;
-use libnode::{println, Channel, Env, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto::{self, fs_kind};
+use libwrit::abi::types::device_kind;
+use libwrit::abi::Signals;
+use libwrit::device::Device;
+use libwrit::wait::wait_any;
+use libwrit::{println, Channel, Env, Error, Message};
 
 use block::{BlockDev, RamDisk};
 use virtio::VirtioBlk;
 use volume::{Node, Volume};
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }
@@ -167,7 +167,7 @@ fn serve(service: &mut Service, bootstrap: &Channel) {
         // With changes not yet durable, wait only so long: a commit happens
         // once the service has been idle for COMMIT_IDLE_NS, so a burst of
         // writes is one commit and a crash loses at most that much.
-        let deadline = if service.volume.is_dirty() { libnode::clock_ns() + COMMIT_IDLE_NS } else { 0 };
+        let deadline = if service.volume.is_dirty() { libwrit::clock_ns() + COMMIT_IDLE_NS } else { 0 };
         let (index, observed) = match wait_any(&items, deadline) {
             Ok(ready) => ready,
             Err(Error::TimedOut) => {
@@ -532,7 +532,7 @@ fn snapshot(service: &mut Service, client: usize, message: Message) {
     };
     // The wall clock, for the snapshot's date; 0 ("unknown") if unreadable.
     // SAFETY: no arguments.
-    let now = libnode::sys::status(unsafe { libnode::sys::syscall0(libnode::abi::Syscall::ClockRealtime) }).unwrap_or(0);
+    let now = libwrit::sys::status(unsafe { libwrit::sys::syscall0(libwrit::abi::Syscall::ClockRealtime) }).unwrap_or(0);
     match service.volume.snapshot(op, name.trim(), now as u64) {
         Ok(listing) => {
             println!("fs: snapshot operation {op} {name}: done");

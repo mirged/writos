@@ -24,12 +24,12 @@ pub fn escape(text: &str) -> String {
 /// A complete page around `body`.
 pub fn wrap(title: &str, body: &str) -> String {
     format!(
-        "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>{} - NodeOS</title>\n<style>\
+        "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>{} - WritOS</title>\n<style>\
 body{{max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.5 system-ui,sans-serif;color:#222}}\
 pre{{background:#f4f4f4;padding:.75rem;overflow:auto}}code{{background:#f4f4f4;padding:0 .2rem}}\
 pre code{{padding:0}}table{{border-collapse:collapse}}td,th{{border:1px solid #ccc;padding:.2rem .5rem}}\
 blockquote{{border-left:3px solid #ccc;margin-left:0;padding-left:1rem;color:#555}}\
-</style></head><body>\n<p><a href=\"/\">NodeOS documentation</a></p>\n{}</body></html>\n",
+</style></head><body>\n<p><a href=\"/\">WritOS documentation</a></p>\n{}</body></html>\n",
         escape(title),
         body
     )

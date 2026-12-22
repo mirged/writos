@@ -1,7 +1,7 @@
 /* OpenGL through EGL on Wayland, the way SDL sets it up for the game:
  * a full-screen xdg_toplevel, a wl_egl_window, a desktop OpenGL context
  * from glvnd and Mesa (llvmpipe, in software), frames swapped with
- * eglSwapBuffers. Built on the host; on NodeOS it runs against the Linux
+ * eglSwapBuffers. Built on the host; on WritOS it runs against the Linux
  * root's Mesa and liblx's compositor (docs/HOI4.md, M5).
  *
  *   eglgl [frames]     (default 120)

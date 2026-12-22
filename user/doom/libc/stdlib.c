@@ -12,7 +12,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "nodeos_platform.h"
+#include "writos_platform.h"
 
 /* ------------------------------------------------------ process control --- */
 
@@ -49,7 +49,7 @@ void abort(void)
     ndos_exit(134);
 }
 
-void __nodeos_assert_fail(const char *expr, const char *file, int line)
+void __writos_assert_fail(const char *expr, const char *file, int line)
 {
     fprintf(stderr, "doom: assertion failed: %s at %s:%d\n", expr, file, line);
     fflush(stderr);

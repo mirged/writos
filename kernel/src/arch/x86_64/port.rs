@@ -4,7 +4,7 @@
 //!
 //! Every function here is `unsafe`: an I/O port write is a side effect on a
 //! device whose semantics the compiler knows nothing about. Callers must own
-//! the port (in NodeOS terms: hold a `Device` capability for it, or be kernel
+//! the port (in WritOS terms: hold a `Device` capability for it, or be kernel
 //! bootstrap code running before userspace exists).
 
 use core::arch::asm;
@@ -81,7 +81,7 @@ pub unsafe fn outl(port: u16, value: u32) {
 ///
 /// # Safety
 /// Port `0x80` is the POST diagnostic port; writing it is harmless on every
-/// machine NodeOS supports, but it is still a device write.
+/// machine WritOS supports, but it is still a device write.
 #[inline]
 pub unsafe fn io_wait() {
     // SAFETY: 0x80 is unclaimed on all supported platforms.

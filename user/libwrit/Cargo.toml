@@ -1,0 +1,11 @@
+[package]
+name = "libwrit"
+version = "0.2.0"
+edition = "2021"
+
+[lib]
+test = false
+bench = false
+
+[dependencies]
+writos-abi = { workspace = true }

@@ -1,4 +1,4 @@
-/* Threads, the way musl's pthreads use NodeOS: clone becomes thread_create,
+/* Threads, the way musl's pthreads use WritOS: clone becomes thread_create,
  * mutexes and condition variables become futex_wait/futex_wake, a thread's
  * stack guard is a PROT_NONE page widened with mprotect, and a joiner waits
  * for the thread-list lock that the exiting thread's ctid clears.

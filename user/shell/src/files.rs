@@ -18,9 +18,9 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto::{self, fs_kind};
-use libnode::{println, Channel, Error, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto::{self, fs_kind};
+use libwrit::{println, Channel, Error, Message};
 
 use crate::write_text;
 
@@ -316,7 +316,7 @@ fn df(console: &Channel, files: &Channel) {
 /// delete, checking each step.
 fn self_test(console: &Channel, files: &Channel) {
     const PATH: &str = "/tmp/fstest.txt";
-    const FIRST: &str = "nodeos wrote this\n";
+    const FIRST: &str = "writos wrote this\n";
     const SECOND: &str = "and this\n";
 
     let mut failures = 0;
@@ -605,7 +605,7 @@ pub fn command(
                     return Ok(());
                 }
             }
-            // NodeFS renames atomically, files and directories alike. A FAT
+            // WritFS renames atomically, files and directories alike. A FAT
             // volume answers NotSupported; then a file is copied and deleted.
             let mut payload = Vec::with_capacity(source.len() + destination.len() + 1);
             payload.extend_from_slice(source.as_bytes());

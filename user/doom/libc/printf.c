@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "nodeos_platform.h"
+#include "writos_platform.h"
 
 /* Where a formatted character goes. `limit == 0` means "count only". */
 typedef struct
@@ -28,13 +28,13 @@ typedef struct
 } sink_t;
 
 /* Defined in stdio.c: the one place that knows how to push bytes at a FILE. */
-void __nodeos_stream_putc(FILE *f, char c);
+void __writos_stream_putc(FILE *f, char c);
 
 static void emit(sink_t *sink, char c)
 {
     if (sink->stream != NULL)
     {
-        __nodeos_stream_putc(sink->stream, c);
+        __writos_stream_putc(sink->stream, c);
     }
     else if (sink->buf != NULL && sink->written + 1 < sink->limit)
     {

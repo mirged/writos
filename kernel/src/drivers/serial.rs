@@ -1,7 +1,7 @@
 //! 16550A UART driver, used as the kernel's debug console.
 //!
 //! This is the *only* device driver in the kernel. Every other driver in
-//! NodeOS is a userspace service holding a `Device` capability. The serial
+//! WritOS is a userspace service holding a `Device` capability. The serial
 //! port is special-cased because the kernel must be able to report a panic
 //! that happens before, or because of, userspace.
 

@@ -7,7 +7,7 @@
 //! the network service's channel in this process's namespace", and it is that
 //! handle -- not the class -- that the kernel checks later.
 //!
-//! Keeping the two separate is what stops NodeOS from re-inventing `root`. A
+//! Keeping the two separate is what stops WritOS from re-inventing `root`. A
 //! launcher that grants every class still cannot grant more authority than it
 //! itself holds, because all it can do is hand over handles it has.
 

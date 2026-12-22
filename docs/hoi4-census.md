@@ -1,7 +1,7 @@
 # Hearts of Iron IV: what it uses (milestone 0)
 
 The results of [HOI4.md](HOI4.md)'s milestone 0: the game run on the Linux
-host, headless, configured as NodeOS will run it. Reproduce with:
+host, headless, configured as WritOS will run it. Reproduce with:
 
 ```sh
 scripts/build-goldberg.sh            # Goldberg's libsteam_api.so, base game only
@@ -23,8 +23,8 @@ Measured on 2026-12-02: game 1.20.1 ("Operation Postern"), Debian 13 host
 | --- | --- |
 | Runs without the Steam client, with Goldberg? | **yes** (`scripts/build-goldberg.sh`, no DLC reported) |
 | Runs on Mesa llvmpipe (software)? | **yes**: OpenGL 4.5 compatibility profile |
-| Runs on SDL's Wayland backend, with no X server? | **yes**, on `tools/wl-headless`, which implements only NodeOS's planned subset (`wl_compositor`, `wl_shm`, `xdg_wm_base`, `wl_seat`, `wl_output`). The engine does not need GLX. |
-| Runs with no network? | **yes**: Paradox's SDK goes online (DNS, HTTPS) when it can, but does not need to. NodeOS does not need TLS for this. |
+| Runs on SDL's Wayland backend, with no X server? | **yes**, on `tools/wl-headless`, which implements only WritOS's planned subset (`wl_compositor`, `wl_shm`, `xdg_wm_base`, `wl_seat`, `wl_output`). The engine does not need GLX. |
+| Runs with no network? | **yes**: Paradox's SDK goes online (DNS, HTTPS) when it can, but does not need to. WritOS does not need TLS for this. |
 | Runs if `sh -c whoami` fails? | **yes**: it runs `whoami` twice (`popen`), and carries on without it. |
 | Memory | 4.3-5.2 GB resident at the main menu |
 | Threads | 68 |
@@ -42,13 +42,13 @@ Time to the main menu, pinned with `taskset` (X11, llvmpipe):
 | 8 | 16 s |
 
 On one CPU the game does not get there at all: SMP is a requirement, not an
-optimisation. Four CPUs is the target for the NodeOS guest.
+optimisation. Four CPUs is the target for the WritOS guest.
 
 ## Shared libraries
 
 With the Wayland backend, 57 system libraries, **206 MiB**, are loaded
 (excluding NVIDIA's EGL vendor library, which glvnd probes only because the
-host has the driver; NodeOS ships Mesa's vendor file alone):
+host has the driver; WritOS ships Mesa's vendor file alone):
 
 * **glibc:** `libc`, `libm`, `libdl`, `libpthread`, `librt`
 * **C++:** `libstdc++`, `libgcc_s`, `libatomic`
@@ -107,7 +107,7 @@ What this means for liblx:
 
 * **`futex` is the hot path**: 37,000 calls a second. Under K9 each one is an
   upcall round trip; the K9 path has to be cheap, and `futex` is the first
-  thing to measure on NodeOS.
+  thing to measure on WritOS.
 * **Already answered by liblx** (for musl): the file, memory, socket, signal,
   clock and identity calls; `poll`; `futex`; `pipe2`; `wait4`.
 * **To add:** `clone3` (`ENOSYS` makes glibc fall back to `clone`), `rseq`

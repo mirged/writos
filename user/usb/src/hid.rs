@@ -15,7 +15,7 @@
 
 use alloc::vec::Vec;
 
-use libnode::device::Device;
+use libwrit::device::Device;
 
 /// Delay before a held key starts repeating.
 const REPEAT_DELAY_NS: u64 = 500_000_000;

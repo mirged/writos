@@ -1,11 +1,11 @@
-/* linux: run an unmodified Linux x86-64 ELF on NodeOS.
+/* linux: run an unmodified Linux x86-64 ELF on WritOS.
  *
  *   linux <program> [args...]
  *
- * A NodeOS program (musl + liblx, linked high in the program window so that
+ * A WritOS program (musl + liblx, linked high in the program window so that
  * 0x400000 is free) that maps a static Linux binary into its own process,
  * builds the stack a Linux kernel would -- argc, argv, envp, the auxiliary
- * vector -- and hands over with __lx_enter_linux, which confines NodeOS
+ * vector -- and hands over with __lx_enter_linux, which confines WritOS
  * syscalls to this image's code. The binary's own `syscall` instructions
  * then reach liblx as upcalls (user/lx/src/linux.rs).
  *
@@ -44,7 +44,7 @@ static int prot_of(uint32_t flags)
 	return (flags & PF_R ? PROT_READ : 0) | (flags & PF_W ? PROT_WRITE : 0) | (flags & PF_X ? PROT_EXEC : 0);
 }
 
-/* Where Linux paths live on NodeOS: liblx maps /lib, /usr, /etc ... under
+/* Where Linux paths live on WritOS: liblx maps /lib, /usr, /etc ... under
  * this prefix once the program runs (user/lx/src/fs.rs); the loader does
  * the same for the interpreter it opens itself. */
 #define LINUX_ROOT "/system/linux"
@@ -161,11 +161,11 @@ int main(int argc, char **argv)
 	/* Where a Wayland client finds the display: liblx's own compositor
 	 * (user/lx/src/wl.rs), unless the environment says otherwise. */
 	if (!getenv("XDG_RUNTIME_DIR"))
-		setenv("XDG_RUNTIME_DIR", "/run/nodeos", 0);
+		setenv("XDG_RUNTIME_DIR", "/run/writos", 0);
 	if (!getenv("WAYLAND_DISPLAY"))
 		setenv("WAYLAND_DISPLAY", "wayland-0", 0);
 	/* A Linux program looks for programs where Linux keeps them: the
-	 * NodeOS PATH (/system/commands) has none of the Linux root's. A PATH
+	 * WritOS PATH (/system/commands) has none of the Linux root's. A PATH
 	 * that already names /usr/bin was set by someone who meant it. */
 	const char *old_path = getenv("PATH");
 	if (!old_path || !strstr(old_path, "/usr/bin")) {
@@ -175,7 +175,7 @@ int main(int argc, char **argv)
 		setenv("PATH", linux_path, 1);
 	}
 	/* SHELL is the shell a program starts for the user (tmux's panes, an
-	 * editor's shell escape): NodeOS's own shell is not a Linux program,
+	 * editor's shell escape): WritOS's own shell is not a Linux program,
 	 * so a Linux one stands in for it. */
 	const char *shell = getenv("SHELL");
 	if (!shell || strstr(shell, ".nxf") || strncmp(shell, "/system/", 8) == 0)

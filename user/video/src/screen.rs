@@ -4,11 +4,11 @@ use alloc::vec::Vec;
 
 use libdraw::terminal_font::TerminalFont;
 use libdraw::{Canvas, Rgb};
-use libnode::abi::message::MessageFlags;
-use libnode::abi::proto;
-use libnode::abi::types::{MapFlags, MapWindow};
-use libnode::mem::{Mapping, Vmo};
-use libnode::{Channel, Message};
+use libwrit::abi::message::MessageFlags;
+use libwrit::abi::proto;
+use libwrit::abi::types::{MapFlags, MapWindow};
+use libwrit::mem::{Mapping, Vmo};
+use libwrit::{Channel, Message};
 
 /// The text size used everywhere.
 pub const FONT: TerminalFont = TerminalFont::Normal;
@@ -94,7 +94,7 @@ impl<'w> Screen<'w> {
     }
 
     /// Adopt the surface a `CONFIGURE` event replaced this one with.
-    pub fn reconfigure(&mut self, handle: libnode::Handle, width: u32, height: u32) {
+    pub fn reconfigure(&mut self, handle: libwrit::Handle, width: u32, height: u32) {
         let pitch = width * 4;
         let vmo = Vmo::from_handle(handle, pitch as u64 * height as u64);
         let Some(view) = View::map(vmo, pitch, height) else { return };

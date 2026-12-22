@@ -2,8 +2,8 @@
 
 use alloc::vec::Vec;
 
-use libnode::abi::proto::{self, wm_event};
-use libnode::abi::Signals;
+use libwrit::abi::proto::{self, wm_event};
+use libwrit::abi::Signals;
 
 use crate::screen::Screen;
 
@@ -63,7 +63,7 @@ pub fn poll(screen: &mut Screen) -> Vec<Event> {
 
 /// Block until the display has something to say, or `ns` passes.
 pub fn wait(screen: &Screen, ns: u64) {
-    let _ = screen.wm.handle().wait(Signals::READABLE, libnode::clock_ns() + ns);
+    let _ = screen.wm.handle().wait(Signals::READABLE, libwrit::clock_ns() + ns);
 }
 
 /// PS/2 set 1. The cursor block arrives `0xE0`-prefixed; the keypad's

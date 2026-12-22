@@ -14,7 +14,7 @@
 //! 2. [`map`] maps the framebuffer write-combining and replays the buffer;
 //!    from then on every log line is drawn as it is written.
 //! 3. [`handoff`] stops drawing when the display service takes the screen
-//!    over, unless `nodeos.fblog` asked to keep it, so that the kernel never
+//!    over, unless `writos.fblog` asked to keep it, so that the kernel never
 //!    draws over a desktop.
 //!
 //! A panic undoes the handoff ([`panic_mode`]): a dead machine's last words
@@ -154,7 +154,7 @@ pub unsafe fn map() {
 }
 
 /// The display service is about to own the screen: stop drawing, unless the
-/// command line said `nodeos.fblog`.
+/// command line said `writos.fblog`.
 pub fn handoff() {
     if !KEEP.load(Ordering::Relaxed) {
         ACTIVE.store(false, Ordering::Release);

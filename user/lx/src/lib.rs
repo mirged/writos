@@ -1,4 +1,4 @@
-//! # liblx -- a Linux personality for C programs on NodeOS
+//! # liblx -- a Linux personality for C programs on WritOS
 //!
 //! musl, built with the overlay in `user/lx/musl/`, never executes a
 //! `syscall` instruction. Every Linux syscall it would have made arrives here
@@ -15,9 +15,9 @@
 //!
 //! liblx holds no authority of its own. It can do exactly what the handles in
 //! the bootstrap message allow, which is what keeps "what can this program
-//! do?" answerable on NodeOS even for code written for Linux.
+//! do?" answerable on WritOS even for code written for Linux.
 //!
-//! Threads are NodeOS threads in this process (see `thread.rs`), so the
+//! Threads are WritOS threads in this process (see `thread.rs`), so the
 //! state below is guarded by spin locks that may be contended; they yield
 //! while they wait. See docs/MUSL.md for what is still missing.
 
@@ -47,7 +47,7 @@ mod thread;
 
 use core::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use nodeos_abi::Syscall;
+use writos_abi::Syscall;
 
 use errno::*;
 
@@ -236,12 +236,12 @@ pub unsafe extern "C" fn __lx_syscall(n: i64, a: i64, b: i64, c: i64, d: i64, e:
     loop {
         let slot = signal::enter();
         if TRACE.load(Ordering::Relaxed) {
-            libnode::println!("lx: trace: [{}] {n} ({a:#x}, {b:#x}, {c:#x})", thread::gettid());
+            libwrit::println!("lx: trace: [{}] {n} ({a:#x}, {b:#x}, {c:#x})", thread::gettid());
         }
         // SAFETY: forwarded contract.
         let result = unsafe { dispatch(n, a, b, c, d, e, f) };
         if TRACE.load(Ordering::Relaxed) {
-            libnode::println!("lx: trace: [{}] {n} -> {result}", thread::gettid());
+            libwrit::println!("lx: trace: [{}] {n} -> {result}", thread::gettid());
         }
         let restart = signal::leave(slot, result == -EINTR);
         if !(restart && restartable(n)) {
@@ -296,20 +296,20 @@ pub(crate) mod summary {
         rows.sort_unstable_by_key(|&i| core::cmp::Reverse(NANOS[i].load(Ordering::Relaxed)));
         let total_ns: u64 = rows.iter().map(|&i| NANOS[i].load(Ordering::Relaxed)).sum();
         let total_calls: u64 = rows.iter().map(|&i| CALLS[i].load(Ordering::Relaxed)).sum();
-        libnode::println!("lx: summary: % time     seconds  usecs/call     calls    errors syscall");
+        libwrit::println!("lx: summary: % time     seconds  usecs/call     calls    errors syscall");
         for &i in &rows {
             let (calls, ns, errors) =
                 (CALLS[i].load(Ordering::Relaxed), NANOS[i].load(Ordering::Relaxed), ERRORS[i].load(Ordering::Relaxed));
             let percent = if total_ns == 0 { 0.0 } else { ns as f64 * 100.0 / total_ns as f64 };
             let missing = if MISSING[i].load(Ordering::Relaxed) > 0 { "  (ENOSYS)" } else { "" };
-            libnode::println!(
+            libwrit::println!(
                 "lx: summary: {percent:6.2} {:11.6} {:11} {calls:9} {errors:9} {}{missing}",
                 ns as f64 / 1e9,
                 ns / 1000 / calls,
                 crate::sysnames::name(i as i64),
             );
         }
-        libnode::println!(
+        libwrit::println!(
             "lx: summary: 100.00 {:11.6} {:>11} {total_calls:9} {:>9} total ({} out of range)",
             total_ns as f64 / 1e9,
             "",
@@ -319,7 +319,7 @@ pub(crate) mod summary {
         let missing: alloc::vec::Vec<_> =
             (0..SLOTS).filter(|&i| MISSING[i].load(Ordering::Relaxed) > 0).map(|i| crate::sysnames::name(i as i64)).collect();
         if !missing.is_empty() {
-            libnode::println!("lx: summary: answered ENOSYS: {}", missing.join(" "));
+            libwrit::println!("lx: summary: answered ENOSYS: {}", missing.join(" "));
         }
     }
 }
@@ -335,7 +335,7 @@ pub(crate) mod stats {
         if (0..SLOTS as i64).contains(&n) {
             COUNTS[n as usize].fetch_add(1, Ordering::Relaxed);
         }
-        let now = libnode::clock_ns();
+        let now = libwrit::clock_ns();
         let last = LAST.load(Ordering::Relaxed);
         if last == 0 {
             LAST.store(now, Ordering::Relaxed);
@@ -353,7 +353,7 @@ pub(crate) mod stats {
             for (c, n) in top.iter().take(8) {
                 line.push_str(&alloc::format!(" {n}={}", c * 1_000_000_000 / (now - last)));
             }
-            libnode::println!("{line}");
+            libwrit::println!("{line}");
         }
     }
 }
@@ -369,10 +369,10 @@ pub(crate) unsafe fn dispatch(n: i64, a: i64, b: i64, c: i64, d: i64, e: i64, f:
         // SAFETY: forwarded contract.
         return unsafe { dispatch_call(n, a, b, c, d, e, f) };
     }
-    let start = libnode::clock_ns();
+    let start = libwrit::clock_ns();
     // SAFETY: forwarded contract.
     let result = unsafe { dispatch_call(n, a, b, c, d, e, f) };
-    summary::record(n, result, libnode::clock_ns().saturating_sub(start));
+    summary::record(n, result, libwrit::clock_ns().saturating_sub(start));
     result
 }
 
@@ -547,7 +547,7 @@ unsafe fn dispatch_call(n: i64, a: i64, b: i64, c: i64, d: i64, e: i64, f: i64) 
             nr::NANOSLEEP => nanosleep(a as *const i64, b as *mut i64),
             nr::CLOCK_NANOSLEEP => clock_nanosleep(a as i32, b as i32, c as *const i64),
             nr::SCHED_YIELD => {
-                libnode::yield_now();
+                libwrit::yield_now();
                 0
             }
 
@@ -623,7 +623,7 @@ fn unimplemented(n: i64) -> i64 {
         let word = &SEEN[n as usize / 64];
         let bit = 1u64 << (n % 64);
         if word.fetch_or(bit, Ordering::Relaxed) & bit == 0 {
-            libnode::println!("lx: unimplemented Linux syscall {n}");
+            libwrit::println!("lx: unimplemented Linux syscall {n}");
         }
     }
     -ENOSYS
@@ -650,8 +650,8 @@ unsafe fn arch_prctl(code: i32, value: u64) -> i64 {
         ARCH_SET_FS => {
             // SAFETY: both arguments are scalars; the kernel validates the
             // value. The invalid handle (0) means the calling thread.
-            let raw = unsafe { libnode::sys::syscall2(Syscall::ThreadSetFsBase, 0, value) };
-            match libnode::sys::ok(raw) {
+            let raw = unsafe { libwrit::sys::syscall2(Syscall::ThreadSetFsBase, 0, value) };
+            match libwrit::sys::ok(raw) {
                 Ok(()) => {
                     // The main thread's signal state was keyed by "no
                     // thread pointer yet"; it has one now.
@@ -701,11 +701,11 @@ pub(crate) fn exit(code: i32) -> ! {
         summary::record(nr::EXIT_GROUP, 0, 0);
         summary::print();
     }
-    libnode::println!("lx: exited with {code}");
-    libnode::exit(code)
+    libwrit::println!("lx: exited with {code}");
+    libwrit::exit(code)
 }
 
-/// `readlink`. The only links on NodeOS are `/proc/self/exe` (and
+/// `readlink`. The only links on WritOS are `/proc/self/exe` (and
 /// `/proc/<pid>/exe` for this process): the program a Linux binary was
 /// loaded from, which glibc uses for `$ORIGIN`.
 unsafe fn readlink(path: *const u8, out: *mut u8, len: usize) -> i64 {
@@ -811,8 +811,8 @@ unsafe fn mincore(addr: u64, len: u64, vec: *mut u8) -> i64 {
     let pages = len.div_ceil(4096);
     for page in 0..pages {
         // SAFETY: scalar arguments.
-        let raw = unsafe { libnode::sys::syscall2(nodeos_abi::Syscall::MemoryQuery, 0, addr + page * 4096) };
-        if libnode::sys::status(raw).is_err() {
+        let raw = unsafe { libwrit::sys::syscall2(writos_abi::Syscall::MemoryQuery, 0, addr + page * 4096) };
+        if libwrit::sys::status(raw).is_err() {
             return -ENOMEM;
         }
     }
@@ -843,21 +843,21 @@ fn kill(pid: i32, signal: i32) -> i64 {
 }
 
 /// `sysinfo`. GCC sizes its garbage collector from the physical memory it
-/// reports. NodeOS does not tell a process how much memory the machine has,
+/// reports. WritOS does not tell a process how much memory the machine has,
 /// and what matters is the process's own envelope anyway, so this reports a
 /// modest fixed machine: 512 MiB, half of it free, no swap.
 /// The machine's memory in bytes: 0 all of it, 1 what is free.
 pub(crate) fn memory_stat(which: u64) -> u64 {
     // SAFETY: scalar argument.
-    let raw = unsafe { libnode::sys::syscall1(nodeos_abi::Syscall::MemoryStats, which) };
-    libnode::sys::status(raw).map_or(512 << 20, |bytes| bytes as u64)
+    let raw = unsafe { libwrit::sys::syscall1(writos_abi::Syscall::MemoryStats, which) };
+    libwrit::sys::status(raw).map_or(512 << 20, |bytes| bytes as u64)
 }
 
 unsafe fn sysinfo(out: *mut u8) -> i64 {
     // SAFETY: the Linux contract: `out` points at a 112-byte `struct sysinfo`.
     unsafe {
         core::ptr::write_bytes(out, 0, 112);
-        (out as *mut i64).write((libnode::clock_ns() / 1_000_000_000) as i64); // uptime
+        (out as *mut i64).write((libwrit::clock_ns() / 1_000_000_000) as i64); // uptime
         (out.add(32) as *mut u64).write(memory_stat(0)); // totalram
         (out.add(40) as *mut u64).write(memory_stat(1)); // freeram
         (out.add(80) as *mut u16).write(1); // procs
@@ -869,7 +869,7 @@ unsafe fn sysinfo(out: *mut u8) -> i64 {
 unsafe fn uname(out: *mut u8) -> i64 {
     // `struct utsname`: six fields of 65 bytes.
     const FIELD: usize = 65;
-    let fields: [&[u8]; 6] = [b"NodeOS", b"nodeos", b"0.1-lx", b"musl", b"x86_64", b""];
+    let fields: [&[u8]; 6] = [b"WritOS", b"writos", b"0.1-lx", b"musl", b"x86_64", b""];
     for (index, value) in fields.iter().enumerate() {
         // SAFETY: the Linux contract: `out` points at a 390-byte utsname.
         unsafe {
@@ -886,7 +886,7 @@ unsafe fn uname(out: *mut u8) -> i64 {
 pub(crate) fn fill_random(out: &mut [u8]) {
     for chunk in out.chunks_mut(256) {
         // SAFETY: `chunk` is writable for its length.
-        unsafe { libnode::sys::syscall2(Syscall::Entropy, chunk.as_mut_ptr() as u64, chunk.len() as u64) };
+        unsafe { libwrit::sys::syscall2(Syscall::Entropy, chunk.as_mut_ptr() as u64, chunk.len() as u64) };
     }
 }
 
@@ -909,7 +909,7 @@ const CLOCK_TAI: i32 = 11;
 /// clock since.
 pub(crate) fn realtime_ns() -> u64 {
     // SAFETY: takes no arguments.
-    unsafe { libnode::sys::syscall0(Syscall::ClockRealtime) as u64 }
+    unsafe { libwrit::sys::syscall0(Syscall::ClockRealtime) as u64 }
 }
 
 /// Nanoseconds on `clock`: the wall clock for the realtime clocks, and the
@@ -917,7 +917,7 @@ pub(crate) fn realtime_ns() -> u64 {
 fn now_ns(clock: i32) -> u64 {
     match clock {
         CLOCK_REALTIME | CLOCK_REALTIME_COARSE | CLOCK_REALTIME_ALARM | CLOCK_TAI => realtime_ns(),
-        _ => libnode::clock_ns(),
+        _ => libwrit::clock_ns(),
     }
 }
 
@@ -966,12 +966,12 @@ unsafe fn time(out: *mut i64) -> i64 {
 unsafe fn nanosleep(request: *const i64, remaining: *mut i64) -> i64 {
     // SAFETY: the Linux contract: `request` points at a timespec.
     let ns = unsafe { request.read() as u64 * 1_000_000_000 + request.add(1).read() as u64 };
-    let deadline = libnode::clock_ns().saturating_add(ns);
+    let deadline = libwrit::clock_ns().saturating_add(ns);
     if sleep_until(deadline) {
         return 0;
     }
     if !remaining.is_null() {
-        let left = deadline.saturating_sub(libnode::clock_ns());
+        let left = deadline.saturating_sub(libwrit::clock_ns());
         // SAFETY: the Linux contract: `remaining` points at a timespec.
         unsafe {
             remaining.write((left / 1_000_000_000) as i64);
@@ -986,11 +986,11 @@ unsafe fn clock_nanosleep(clock: i32, flags: i32, request: *const i64) -> i64 {
     // SAFETY: as above.
     let ns = unsafe { request.read() as u64 * 1_000_000_000 + request.add(1).read() as u64 };
     let deadline = if flags & TIMER_ABSTIME == 0 {
-        libnode::clock_ns().saturating_add(ns)
-    } else if now_ns(clock) != libnode::clock_ns() {
+        libwrit::clock_ns().saturating_add(ns)
+    } else if now_ns(clock) != libwrit::clock_ns() {
         // An absolute wall-clock time: the same distance from now on the
         // monotonic clock.
-        libnode::clock_ns().saturating_add(ns.saturating_sub(now_ns(clock)))
+        libwrit::clock_ns().saturating_add(ns.saturating_sub(now_ns(clock)))
     } else {
         ns
     };
@@ -1046,11 +1046,11 @@ pub(crate) fn sleep_until(deadline: u64) -> bool {
     // A futex nobody wakes, with a deadline: the kernel parks the thread on
     // its sleeper list, so a sleeping program costs nothing until it is due.
     static NEVER: AtomicU64 = AtomicU64::new(0);
-    while libnode::clock_ns() < deadline {
+    while libwrit::clock_ns() < deadline {
         let word = &NEVER as *const AtomicU64 as u64;
         match thread::wait(word, 0, deadline) {
             result if result == -EINTR => return false,
-            result if result == -ENOSYS => libnode::yield_now(),
+            result if result == -ENOSYS => libwrit::yield_now(),
             _ => {}
         }
     }

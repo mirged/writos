@@ -8,11 +8,11 @@
 #   scripts/disk mkdir build/disk.img /system/linux
 #   scripts/disk put build/disk.img build/linux-root-hollywood/* /system/linux/
 #
-# and in NodeOS:
+# and in WritOS:
 #
 #   run /system/commands/linux.nxf /system/linux/usr/bin/env LANG=C.UTF-8 /usr/bin/bash /usr/bin/hollywood
 #
-# NodeFS has no symbolic links, so /bin/sh is a copy of dash and /bin/bash
+# WritFS has no symbolic links, so /bin/sh is a copy of dash and /bin/bash
 # one of bash. Widgets whose programs are not here (speedometer, a Python
 # script; man; mplayer; locate) print an error in their pane, as they would
 # on Linux without them.
@@ -37,7 +37,7 @@ done
 "$root/scripts/build-linux-root.sh" $paths /usr/lib/apg/apg /usr/lib/x86_64-linux-gnu/ccze/*.so
 
 mkdir -p "$out/bin" "$out/usr/lib/apg" "$out/usr/lib/x86_64-linux-gnu/ccze" "$out/etc" "$out/var/log" \
-    "$out/usr/lib/locale" "$out/usr/share/terminfo/n"
+    "$out/usr/lib/locale" "$out/usr/share/terminfo/w"
 cp /usr/lib/apg/apg "$out/usr/lib/apg/"
 for plugin in /usr/lib/x86_64-linux-gnu/ccze/*.so; do
     mv "$out/usr/lib/x86_64-linux-gnu/$(basename "$plugin")" "$out/usr/lib/x86_64-linux-gnu/ccze/"
@@ -51,24 +51,24 @@ cp "$out/usr/bin/dash" "$out/bin/sh"
 cp "$out/usr/bin/dash" "$out/usr/bin/sh"
 # tmux will not start without a UTF-8 locale.
 cp -r /usr/lib/locale/C.utf8 "$out/usr/lib/locale/"
-# The console's own entry (the shell sets TERM=nodeos), and the ones tmux
+# The console's own entry (the shell sets TERM=writos), and the ones tmux
 # and its panes use.
-tic -o "$out/usr/share/terminfo" "$root/tools/terminfo/nodeos.ti"
+tic -o "$out/usr/share/terminfo" "$root/tools/terminfo/writos.ti"
 for entry in t/tmux t/tmux-256color s/screen s/screen-256color x/xterm x/xterm-256color v/vt100 l/linux; do
     mkdir -p "$out/usr/share/terminfo/$(dirname $entry)"
     cp -L "/usr/share/terminfo/$entry" "$out/usr/share/terminfo/$entry" 2>/dev/null ||
         cp -L "/lib/terminfo/$entry" "$out/usr/share/terminfo/$entry"
 done
 # Something for the "logs" widget to colour.
-cat > "$out/var/log/nodeos.log" <<'EOF'
-Dec 10 14:00:01 nodeos kernel: smp: started 4 processors
-Dec 10 14:00:01 nodeos kernel: virtio-blk: 256 MiB disk
-Dec 10 14:00:02 nodeos init[1]: userspace is alive
-Dec 10 14:00:02 nodeos fs[3]: mounted nodefs on /
-Dec 10 14:00:02 nodeos net[4]: e1000: link up, 10.0.2.15/24 via 10.0.2.2
-Dec 10 14:00:03 nodeos display[5]: 1280x800 framebuffer, active console
-Dec 10 14:00:03 nodeos shell[7]: TERM=nodeos
-Dec 10 14:00:09 nodeos lx[12]: tmux: server started
+cat > "$out/var/log/writos.log" <<'EOF'
+Dec 10 14:00:01 writos kernel: smp: started 4 processors
+Dec 10 14:00:01 writos kernel: virtio-blk: 256 MiB disk
+Dec 10 14:00:02 writos init[1]: userspace is alive
+Dec 10 14:00:02 writos fs[3]: mounted writfs on /
+Dec 10 14:00:02 writos net[4]: e1000: link up, 10.0.2.15/24 via 10.0.2.2
+Dec 10 14:00:03 writos display[5]: 1280x800 framebuffer, active console
+Dec 10 14:00:03 writos shell[7]: TERM=writos
+Dec 10 14:00:09 writos lx[12]: tmux: server started
 EOF
 
 echo "build-hollywood: $(find "$out" -type f | wc -l) files, $(du -sh "$out" | cut -f1)"

@@ -1,7 +1,7 @@
 //! Threads: `clone(CLONE_THREAD)`, `exit`, `futex`, `set_tid_address`.
 //!
 //! musl's `pthread_create` calls `__clone(start, stack, flags, arg, &tid,
-//! tls, &__thread_list_lock)`. A thread here is a NodeOS thread in this
+//! tls, &__thread_list_lock)`. A thread here is a WritOS thread in this
 //! process, created with `thread_create`, whose first instructions set its
 //! `FS` base to `tls` and call `start(arg)` on `stack`.
 //!
@@ -24,8 +24,8 @@
 use alloc::vec::Vec;
 use core::sync::atomic::{AtomicI32, AtomicUsize, Ordering};
 
-use libnode::sync::SpinLock;
-use nodeos_abi::{Error, Syscall};
+use libwrit::sync::SpinLock;
+use writos_abi::{Error, Syscall};
 
 use crate::errno::*;
 
@@ -42,7 +42,7 @@ struct Record {
     tid: i32,
     /// `CLONE_CHILD_CLEARTID` / `set_tid_address`: cleared and woken at exit.
     ctid: u64,
-    /// The NodeOS thread, for `tkill` from another thread; 0 for the main
+    /// The WritOS thread, for `tkill` from another thread; 0 for the main
     /// thread, which nobody holds a handle to.
     handle: u32,
 }
@@ -98,7 +98,7 @@ pub fn after_fork(tp: u64) {
     for record in threads.iter_mut() {
         if record.handle != 0 {
             // SAFETY: scalar argument: this process's copy of the handle.
-            unsafe { libnode::sys::syscall1(Syscall::CapabilityClose, record.handle as u64) };
+            unsafe { libwrit::sys::syscall1(Syscall::CapabilityClose, record.handle as u64) };
             record.handle = 0;
         }
     }
@@ -231,8 +231,8 @@ fn start(entry: u64, sp: u64, tp: u64, tid: i32, ctid: u64) -> i64 {
 
     // SAFETY: scalar arguments; the invalid handle is this process, and a
     // null parameter block means the default class.
-    let raw = unsafe { libnode::sys::syscall4(Syscall::ThreadCreate, 0, entry, sp, 0) };
-    match libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall4(Syscall::ThreadCreate, 0, entry, sp, 0) };
+    match libwrit::sys::status(raw) {
         Ok(handle) => {
             // Kept for `tkill`. If the thread has already gone, nobody will
             // close it at exit, so close it now.
@@ -241,7 +241,7 @@ fn start(entry: u64, sp: u64, tp: u64, tid: i32, ctid: u64) -> i64 {
                 Some(record) => record.handle = handle as u32,
                 // SAFETY: scalar argument.
                 None => unsafe {
-                    libnode::sys::syscall1(Syscall::CapabilityClose, handle as u64);
+                    libwrit::sys::syscall1(Syscall::CapabilityClose, handle as u64);
                 },
             }
             tid as i64
@@ -275,7 +275,7 @@ fn retire() -> (u64, bool) {
     if handle != 0 {
         // SAFETY: scalar argument; the handle names this very thread, which
         // keeps running until it exits.
-        unsafe { libnode::sys::syscall1(Syscall::CapabilityClose, handle as u64) };
+        unsafe { libwrit::sys::syscall1(Syscall::CapabilityClose, handle as u64) };
     }
     let last = LIVE.fetch_sub(1, Ordering::AcqRel) == 1;
     (ctid, last)
@@ -338,12 +338,12 @@ pub fn kill(tid: i32, signal: i32) -> i64 {
     // SAFETY: scalar arguments.
     let raw = unsafe {
         if handle != 0 {
-            libnode::sys::syscall2(Syscall::ThreadInterrupt, handle as u64, bits)
+            libwrit::sys::syscall2(Syscall::ThreadInterrupt, handle as u64, bits)
         } else {
-            libnode::sys::syscall2(Syscall::ProcessInterrupt, 0, bits)
+            libwrit::sys::syscall2(Syscall::ProcessInterrupt, 0, bits)
         }
     };
-    match libnode::sys::status(raw) {
+    match libwrit::sys::status(raw) {
         Ok(_) => 0,
         Err(Error::BadState) => -ESRCH,
         Err(error) => -from_error(error),
@@ -376,7 +376,7 @@ unsafe fn deadline(timeout: *const i64, absolute: bool, realtime: bool) -> Resul
         return Err(-EINVAL);
     }
     let ns = (seconds as u64).saturating_mul(1_000_000_000).saturating_add(nanos as u64);
-    let now = libnode::clock_ns();
+    let now = libwrit::clock_ns();
     let deadline = if !absolute {
         now.saturating_add(ns)
     } else if realtime {
@@ -429,8 +429,8 @@ pub unsafe fn futex(uaddr: u64, op: i32, val: u32, timeout: u64, uaddr2: u64, va
 /// Block while `*uaddr == val`, until `deadline` (monotonic ns, 0 = never).
 pub fn wait(uaddr: u64, val: u32, deadline: u64) -> i64 {
     // SAFETY: scalar arguments; the kernel validates the address.
-    let raw = unsafe { libnode::sys::syscall3(Syscall::FutexWait, uaddr, val as u64, deadline) };
-    match libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall3(Syscall::FutexWait, uaddr, val as u64, deadline) };
+    match libwrit::sys::status(raw) {
         Ok(_) => 0,
         Err(Error::ShouldRetry) => -EAGAIN,
         Err(Error::TimedOut) => -ETIMEDOUT,
@@ -442,8 +442,8 @@ pub fn wait(uaddr: u64, val: u32, deadline: u64) -> i64 {
 /// Wake up to `count` threads blocked on `uaddr`.
 pub fn wake(uaddr: u64, count: u32) -> i64 {
     // SAFETY: scalar arguments.
-    let raw = unsafe { libnode::sys::syscall2(Syscall::FutexWake, uaddr, count as u64) };
-    match libnode::sys::status(raw) {
+    let raw = unsafe { libwrit::sys::syscall2(Syscall::FutexWake, uaddr, count as u64) };
+    match libwrit::sys::status(raw) {
         Ok(woken) => woken as i64,
         Err(Error::BadAddress) => -EFAULT,
         Err(other) => -from_error(other),

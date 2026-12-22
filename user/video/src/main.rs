@@ -1,4 +1,4 @@
-//! `video` -- the NodeOS video player, for `.BAP` files.
+//! `video` -- the WritOS video player, for `.BAP` files.
 //!
 //! ```text
 //!   video                 the list of videos in /home/videos (and /home)
@@ -9,7 +9,7 @@
 //! display connection for the picture, and, optionally, the mixer for sound.
 //! Without the mixer it plays silently against the system clock.
 //!
-//! `.BAP` is NodeOS's own format: 1-bit pictures, run-length coded, each frame
+//! `.BAP` is WritOS's own format: 1-bit pictures, run-length coded, each frame
 //! carrying its own slice of a mono soundtrack (see `bap.rs`). It is what a
 //! machine with no codecs can play at full rate, and any video converts to it
 //! with `tools/encode.sh`. The disk ships with a homebrew demo,
@@ -36,8 +36,8 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use libnode::abi::proto;
-use libnode::{println, Channel, Env, Message};
+use libwrit::abi::proto;
+use libwrit::{println, Channel, Env, Message};
 
 use bap::Video;
 use browser::Choice;
@@ -49,7 +49,7 @@ use sound::Sound;
 /// Where the list looks, in order.
 const DIRECTORIES: &[&str] = &["/home/videos", "/home"];
 
-libnode::main! {
+libwrit::main! {
     fn main(env: Env) -> i32 {
         run(env)
     }

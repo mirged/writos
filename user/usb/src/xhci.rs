@@ -30,10 +30,10 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::sync::atomic::{fence, Ordering};
 
-use libnode::device::Device;
-use libnode::mem::Mapping;
-use libnode::{println, Error};
-use nodeos_abi::types::MapFlags;
+use libwrit::device::Device;
+use libwrit::mem::Mapping;
+use libwrit::{println, Error};
+use writos_abi::types::MapFlags;
 
 use crate::dma::{Page, Pool};
 use crate::hid::{self, Keyboard};
@@ -497,7 +497,7 @@ impl Controller {
             }
             spins += 1;
             if spins < 200 {
-                libnode::yield_now();
+                libwrit::yield_now();
             } else {
                 sleep_ms(1);
             }
