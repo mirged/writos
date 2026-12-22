@@ -23,6 +23,10 @@ struct Session {
     cwd: String,
     previous: String,
     history: Vec<String>,
+    /// Aliases: a short name expanded to a command line.
+    aliases: Vec<(String, String)>,
+    /// Whether the shell is leaving.
+    exiting: bool,
     /// Shell variables. Exported ones are passed to every program started.
     vars: Vec<Variable>,
     /// Exit status of the last command, `$?`: 0 is success.
@@ -38,6 +42,9 @@ struct Variable {
 impl Session {
     fn var(&self, name: &str) -> Option<&str> {
         self.vars.iter().find(|v| v.name == name).map(|v| v.value.as_str())
+    }
+    fn alias(&self, name: &str) -> Option<&str> {
+        self.aliases.iter().find(|(n, _)| n == name).map(|(_, v)| v.as_str())
     }
     fn set_var(&mut self, name: &str, value: &str, export: bool) {
         match self.vars.iter_mut().find(|v| v.name == name) {
@@ -85,6 +92,8 @@ fn run(mut env: Env) -> i32 {
         cwd: String::from(HOME),
         previous: String::from(HOME),
         history: Vec::new(),
+        aliases: Vec::new(),
+        exiting: false,
         vars: Vec::new(),
         status: 0,
         jobs: Vec::new(),
@@ -108,6 +117,9 @@ fn run(mut env: Env) -> i32 {
             &mut session.history,
         );
         execute(&mut session, &line, 0);
+        if session.exiting {
+            return 0;
+        }
         if !line.trim().is_empty() {
             write_text(&session.console, "\n");
         }
@@ -274,6 +286,22 @@ fn run_command(s: &mut Session, command: &syntax::Command, depth: usize) -> Stri
         s.status = 0;
         return String::from("assignment");
     }
+    // Expand an alias once, without looping forever.
+    let args = if depth < 8 {
+        if let Some(value) = s.alias(&args[0]) {
+            let mut expanded: Vec<String> = value.split_whitespace().map(String::from).collect();
+            if expanded.is_empty() {
+                args
+            } else {
+                expanded.extend_from_slice(&args[1..]);
+                expanded
+            }
+        } else {
+            args
+        }
+    } else {
+        args
+    };
     let name = args[0].clone();
     if is_builtin(&name) {
         s.status = run_builtin(s, &args, &redirects, depth, false);
@@ -542,6 +570,7 @@ const BUILTINS: &[&str] = &[
     "font", "help", "echo", "pwd", "cd", "clear", "history", "about", "uptime", "source", "export", "unset",
     "set", "env", "true", "false", "ls", "cat", "write", "append", "mkdir", "rm", "rmdir", "stat", "df", "fstest",
     "touch", "cp", "mv", "grep", "more", "head", "tail", "wc", "find", "jobs", "kill", "snapshot", "rollback",
+    "alias", "unalias", "which", "type", "exit",
 ];
 
 fn is_builtin(name: &str) -> bool {
@@ -847,6 +876,75 @@ fn command(s: &mut Session, args: &[String], depth: usize) {
         }
         "true" => {}
         "false" => FAILED.store(true, Ordering::Relaxed),
+        "alias" => {
+            if tail.is_empty() {
+                for (name, value) in &s.aliases {
+                    write_text(&s.console, &format!("alias {name}={value}\n"));
+                }
+                if s.aliases.is_empty() {
+                    write_text(&s.console, "No aliases.\n");
+                }
+                return;
+            }
+            for item in tail {
+                if let Some((name, value)) = item.split_once('=') {
+                    if !valid_name(name) {
+                        fail(&s.console, &format!("alias: '{name}' is not a valid name\n"));
+                        continue;
+                    }
+                    s.aliases.retain(|(existing, _)| existing != name);
+                    s.aliases.push((String::from(name), String::from(value)));
+                } else {
+                    match s.alias(item) {
+                        Some(value) => write_text(&s.console, &format!("alias {item}={value}\n")),
+                        None => fail(&s.console, &format!("alias: {item}: not found\n")),
+                    }
+                }
+            }
+        }
+        "unalias" => {
+            if tail.is_empty() {
+                fail(&s.console, "usage: unalias NAME...\n");
+                return;
+            }
+            for name in tail {
+                s.aliases.retain(|(existing, _)| existing != name);
+            }
+        }
+        "which" | "type" => {
+            for name in tail {
+                if let Some(value) = s.alias(name) {
+                    write_text(&s.console, &format!("{name}: alias -> {value}\n"));
+                    continue;
+                }
+                if is_builtin(name) {
+                    write_text(&s.console, &format!("{name}: shell builtin\n"));
+                    continue;
+                }
+                if let Some(files) = s.files.as_ref() {
+                    let path = command_path(s.var("PATH").unwrap_or(COMMANDS), &s.cwd, files, name);
+                    if files::exists(files, &path) {
+                        write_text(&s.console, &format!("{name}: {path}\n"));
+                    } else {
+                        fail(&s.console, &format!("{name}: not found\n"));
+                    }
+                }
+            }
+            if tail.is_empty() {
+                fail(&s.console, "usage: which NAME...\n");
+            }
+        }
+        "exit" => {
+            if let Some(value) = tail.first() {
+                if let Ok(status) = value.parse::<i32>() {
+                    s.status = status;
+                } else {
+                    fail(&s.console, "exit: status must be a number\n");
+                    return;
+                }
+            }
+            s.exiting = true;
+        }
         _ => {
             if let Some(files) = s.files.as_ref() {
                 if !valid_arguments(name, tail) {
@@ -904,6 +1002,11 @@ fn usage(name: &str) -> Option<&'static str> {
         "history" => "history",
         "jobs" => "jobs",
         "kill" => "kill %N | kill PID",
+        "alias" => "alias [NAME[=value]...]",
+        "unalias" => "unalias NAME...",
+        "which" => "which NAME...",
+        "type" => "type NAME...",
+        "exit" => "exit [status]",
         "about" => "about",
         "uptime" => "uptime",
         _ => return None,
@@ -943,7 +1046,7 @@ fn show_error(console: &Channel, context: &str, error: libwrit::Error) {
 }
 fn help(console: &Channel, topic: &str) {
     let text=match topic{
-        ""=>"\x1b[1mShell commands\x1b[0m\n\n\x1b[36mNavigate & read\x1b[0m\n  pwd, cd, ls       Find your way around\n  cat, more, grep   Read, page through and search files\n\n\x1b[36mWork with files\x1b[0m\n  write, append     Write text to disk\n  cp, mv, touch     Copy, move or create files\n  mkdir, rm, rmdir  Create folders or remove entries\n  head, tail, wc    Start, end and size of a file\n  find, stat, df    Search the tree; file and disk information\n  snapshot, rollback  Keep the whole disk as it is; go back to it\n\n\x1b[36mYour session\x1b[0m\n  history, clear    Recall commands or clear the screen\n  font large        Make text larger (small/normal/large)\n  source, run       Run a command file or an application\n  export, env, set  Variables passed to programs\n\n\x1b[2mTry: ls /system/commands   or   help cp\nMore help: keys, files, syntax, apps\x1b[0m\n",
+        ""=>"\x1b[1mShell commands\x1b[0m\n\n\x1b[36mNavigate & read\x1b[0m\n  pwd, cd, ls       Find your way around\n  cat, more, grep   Read, page through and search files\n\n\x1b[36mWork with files\x1b[0m\n  write, append     Write text to disk\n  cp, mv, touch     Copy, move or create files\n  mkdir, rm, rmdir  Create folders or remove entries\n  head, tail, wc    Start, end and size of a file\n  find, stat, df    Search the tree; file and disk information\n  snapshot, rollback  Keep the whole disk as it is; go back to it\n\n\x1b[36mYour session\x1b[0m\n  history, clear    Recall commands or clear the screen\n  font large        Make text larger (small/normal/large)\n  source, run       Run a command file or an application\n  export, env, set  Variables passed to programs\n  alias, unalias    Short names for commands\n  which, type       Locate a command\n  exit              Leave the shell\n\n\x1b[2mTry: ls /system/commands   or   help cp\nMore help: keys, files, syntax, apps\x1b[0m\n",
         "keys"=>"\x1b[1mKeyboard shortcuts\x1b[0m\n\n  Left / Right          Move the cursor\n  Ctrl+Left / Right     Move by word\n  Home / End            Start / end of line\n  Up / Down             Command history\n  Delete / Ctrl+D       Delete the next character\n  Ctrl+U / K / W        Erase left / right / previous word\n  Ctrl+C / L            Cancel the line / clear the screen\n  Ctrl+C (program runs) Interrupt the program (SIGINT)\n  Tab                   Complete a command or path\n  Tab twice             Show matching completions\n  Shift+PgUp / PgDn     Browse scrollback\n  Meta+Q                Close a full-screen app\n  Meta / Scroll Lock    Switch full-screen sessions\n",
         "files"=>"\x1b[1mFiles\x1b[0m\n\n  ls [dir]                   List directory contents\n  more <file>                Read a page at a time (Space/Enter/q)\n  grep <text> <file>          Find matching lines\n  cp [-f] <source> <dest>     Copy; -f allows replacement\n  write <file> <text>        Replace file contents\n  append <file> <text>       Add text to a file\n  touch <file>               Create a file if missing\n  mkdir <dir> / rm <path>    Create a folder / remove an entry\n  stat <path> / df          Inspect a file / disk usage\n  ls -l [dir]                Exact sizes, one entry per line\n  mv [-f] <source> <dest>     Move a file (copy, then delete)\n  head/tail [-n N] <file>     First / last lines (10 by default)\n  wc <file>...               Lines, words and bytes\n  find [dir] [text]          Paths below dir whose name contains text\n  rmdir <dir> / rm -r <path> Remove an empty folder / a whole tree\n\nPaths can be relative. Use .. for the parent folder.\nNew FAT filenames use 8.3 names, such as NOTES.TXT.\n",
         "syntax"=>"\x1b[1mQuotes and command files\x1b[0m\n\nSingle/double quotes keep spaces in an argument.\nInside double quotes, \\n starts a new line and \\t adds a tab.\nSemicolons or newlines separate commands; # starts a comment.\nsource <file> reads UTF-8 commands (64 KiB, 8 nested files).\n\n\x1b[36mVariables\x1b[0m\n  NAME=value sets a variable; $NAME or ${NAME} uses it.\n  export NAME passes it to programs; NAME=value prog sets it for one.\n  $? is the last exit status; env and set list variables.\n\n        \x1b[36mChaining, pipes and redirection\x1b[0m\n  a && b runs b if a succeeded; a || b if it failed.\n  a | b passes a's output to b; pipelines support cat, grep, head, tail and wc.\n  cmd > file replaces file with the output, >> appends to it.\n  prog & runs it in the background; jobs lists them, kill %N ends one (kill PID any process).\n  prog < file gives a program its input lines from file.\n\n\x1b[36mExamples\x1b[0m\n  write notes.txt \"one\\ntwo\\n\"\n  cp notes.txt backup.txt; grep two backup.txt\n  echo \"hello world\" | grep world | wc\n  cd /system/docs; more layout.md\n  ls -l /system/commands > list.txt && wc list.txt\n  cc examples/hello.c\n",
