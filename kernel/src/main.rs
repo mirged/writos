@@ -356,17 +356,6 @@ fn claim_all_xhci(functions: &[arch::x86_64::pci::Function]) -> alloc::vec::Vec<
 fn banner() {
     kprintln!();
 
-    kprintln!("\x1b[1;36m ****     **               **           *******    ********\x1b[0m");
-    kprintln!("\x1b[1;36m/**/**   /**              /**          **/////**  **////// \x1b[0m");
-    kprintln!("\x1b[1;36m/**//**  /**  ******      /**  *****  **     //**/**       \x1b[0m");
-    kprintln!("\x1b[1;36m/** //** /** **////**  ****** **///**/**      /**/*********\x1b[0m");
-    kprintln!("\x1b[1;36m/**  //**/**/**   /** **///**/*******/**      /**////////**\x1b[0m");
-    kprintln!("\x1b[1;36m/**   //****/**   /**/**  /**/**//// //**     **        /**\x1b[0m");
-    kprintln!("\x1b[1;36m/**    //***//****** //******//****** //*******   ******** \x1b[0m");
-    kprintln!("\x1b[1;36m//      ///  //////   //////  //////   ///////   ////////  \x1b[0m");
-
-    kprintln!();
-
     kprintln!("  \x1b[1mWritOS {VERSION}\x1b[0m -- capability-based research microkernel (x86-64)");
 
     kprintln!();
