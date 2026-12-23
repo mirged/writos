@@ -5,7 +5,7 @@
     make boot-chart            (boots the test ISO headless first)
 
 Every kernel and process log line starts with seconds since boot
-(`[   1.234]`, kernel/src/log.rs). This picks the milestones of a boot out of
+(`[1.234]`, kernel/src/log.rs). This picks the milestones of a boot out of
 the log and draws how long each stage took. The clock reads zero until the
 kernel has calibrated it, so the stages before that show as instant.
 """
