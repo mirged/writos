@@ -15,7 +15,8 @@
 //! naming the *windows the function already decodes* plus the ability to
 //! allocate DMA memory. Configuration space itself is never exposed, so a
 //! driver cannot move its own window on top of another device's. `audio`
-//! drives an AC'97, `fs` drives a virtio-blk disk, and `net` drives an e1000.
+//! drives an AC'97, `fs` drives a virtio-blk disk, `net` drives an e1000, and
+//! `display` drives a virtio GPU.
 //!
 //! There is deliberately no standalone `Irq` object here even though
 //! [`ObjectType::Irq`] exists: the two interrupts this module deals with --
@@ -26,6 +27,7 @@
 
 use alloc::sync::Arc;
 
+use crate::arch::x86_64::pci::VirtioLayout;
 use crate::mm::vmo::{Vmo, VmoError};
 use crate::sync::IrqSpinLock;
 
@@ -89,6 +91,8 @@ pub enum DeviceKind {
         windows: [PortWindow; MAX_PORT_WINDOWS],
         /// The first MMIO BAR, when present.
         mmio: Option<MmioWindow>,
+        /// Where in `mmio` a modern virtio device keeps its registers.
+        virtio: Option<VirtioLayout>,
         /// Interrupt line the firmware routed the function to. Reported for
         /// completeness; WritOS has no bindable interrupt object yet, and both
         /// drivers in this tree poll.
@@ -137,6 +141,8 @@ pub enum PciRole {
     /// A USB host controller speaking xHCI (class 0x0C, sub-class 0x03,
     /// programming interface 0x30), driven by `usb`.
     Xhci,
+    /// A virtio GPU on the modern interface, driven by `display`.
+    VirtioGpu,
 }
 
 /// Errors from device operations.
@@ -289,6 +295,11 @@ impl Device {
                 }
             }
         }
+        let virtio = match role {
+            // SAFETY: forwarded contract.
+            PciRole::VirtioGpu => unsafe { function.virtio_layout() },
+            _ => None,
+        };
         // SAFETY: forwarded contract.
         unsafe { crate::arch::x86_64::pci::enable(function.address) };
 
@@ -300,6 +311,7 @@ impl Device {
                 device: function.device,
                 windows,
                 mmio,
+                virtio,
                 irq: function.irq,
             },
             vmo: IrqSpinLock::new(None),

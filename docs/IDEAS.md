@@ -28,7 +28,7 @@ Sizes are rough: *small* is days, *medium* a week or two, *large* weeks,
 |---|---|---|
 | 4 | Sampling profiler: sample user RIP on the timer, symbolize against loaded libraries | **built**: `prof`, `profile_control` syscall, `scripts/prof-report.py`, `LX_MAPS` (e0bb22b, 29346a3). Not yet run on HOI4's three-minute load |
 | 5 | Huge pages for big anonymous mappings; zero-copy Wayland presents; llvmpipe thread count = CPUs | open, medium. Zero-copy `wl` is on the HOI4 plan |
-| 6 | virtio devices: virtio-blk, virtio-net, later virtio-gpu | **partly**: virtio-blk existed. virtio-net and virtio-gpu open |
+| 6 | virtio devices: virtio-blk, virtio-net, later virtio-gpu | **partly**: virtio-blk existed; virtio-gpu 2D is built (`user/display/src/gpu.rs`, `make run GPU=virtio`). virtio-net open |
 
 ### Real hardware
 

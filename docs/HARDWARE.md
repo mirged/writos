@@ -34,8 +34,9 @@ On most laptops with two GPUs the built-in screen is wired to the integrated
 GPU and the HDMI port to the discrete one. The firmware starts only the
 integrated GPU's display driver (its *GOP*), GRUB uses the first GOP it
 finds, and the kernel draws into whatever framebuffer GRUB leaves -- so the
-HDMI monitor would stay dark. WritOS has no GPU drivers; the only thing that
-can light that port before the kernel runs is the discrete GPU's own UEFI
+HDMI monitor would stay dark. WritOS has no driver for a real GPU (only for
+QEMU's virtio one, `user/display/src/gpu.rs`); the only thing
+that can light that port before the kernel runs is the discrete GPU's own UEFI
 driver.
 
 So the stick boots `nodeboot` (`tools/nodeboot`) first, as

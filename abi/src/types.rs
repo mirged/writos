@@ -317,6 +317,10 @@ pub mod device_kind {
     /// A USB xHCI host controller; its registers are the MMIO window,
     /// `mmio_len` bytes long.
     pub const XHCI: u32 = 8;
+    /// A virtio GPU on the modern (virtio 1.0) MMIO interface. The MMIO window
+    /// holds its registers; `DeviceInfo::virtio_common` and its neighbours
+    /// say where in it.
+    pub const VIRTIO_GPU: u32 = 9;
 }
 
 /// Information returned by `device_info`. Fields not meaningful for a given
@@ -360,6 +364,17 @@ pub struct DeviceInfo {
     /// Length in bytes of the memory `device_get_vmo` maps: the MMIO BAR of a
     /// PCI device, or the image of a RAM disk. Zero when there is none.
     pub mmio_len: u64,
+    /// For a modern virtio device, the offset of its common configuration in
+    /// the MMIO window. The device publishes these offsets in PCI
+    /// configuration space, which only the kernel reads.
+    pub virtio_common: u32,
+    /// For a modern virtio device, the offset of its notification area.
+    pub virtio_notify: u32,
+    /// For a modern virtio device, the bytes between one queue's notification
+    /// register and the next.
+    pub virtio_notify_multiplier: u32,
+    /// Padding.
+    pub _reserved2: u32,
 }
 
 /// Result of `device_dma_alloc`: a memory object plus the physical address the

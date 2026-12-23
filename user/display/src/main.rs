@@ -17,15 +17,18 @@
 #![no_main]
 extern crate alloc;
 mod cursor;
+mod gpu;
 mod keyboard;
 mod manage;
 mod mouse;
+mod screen;
 use alloc::{string::String, vec::Vec};
 use libdraw::Canvas;
+use screen::Screen;
 use libwrit::abi::{
     message::MessageFlags,
     proto::{self, wm_button, wm_event, wm_mod},
-    types::{MapFlags, MapWindow},
+    types::{device_kind, MapFlags, MapWindow},
     Rights, Signals,
 };
 use libwrit::device::Device;
@@ -63,7 +66,7 @@ pub(crate) struct Surface {
     pub(crate) mapped: bool,
 }
 pub(crate) struct Display {
-    pub(crate) screen: Canvas,
+    pub(crate) screen: Screen,
     pub(crate) clients: Vec<Client>,
     /// Bottom first: the stacking order under a manager, the order of
     /// creation without one.
@@ -98,37 +101,29 @@ impl Display {
     }
 }
 fn run(mut env: Env) -> i32 {
-    let Some(fb) = env.take_extra(0).map(Device::from_handle) else {
+    // Which devices there are depends on the machine, so each says what it is.
+    let (mut framebuffer, mut gpu, mut keyboard, mut mouse) = (None, None, None, None);
+    while let Some(device) = env.take_extra(0).map(Device::from_handle) {
+        match device.info().map(|info| info.kind) {
+            Ok(device_kind::FRAMEBUFFER) => framebuffer = Some(device),
+            Ok(device_kind::VIRTIO_GPU) => gpu = Some(device),
+            Ok(device_kind::PS2_KEYBOARD) => keyboard = Some(device),
+            Ok(device_kind::PS2_MOUSE) => mouse = Some(device),
+            _ => {}
+        }
+    }
+    let Some(keyboard) = keyboard else {
         return 1;
     };
-    let Some(keyboard) = env.take_extra(0).map(Device::from_handle) else {
-        return 1;
-    };
-    // The mouse: absent on a kernel that does not grant it.
-    let mouse = env.take_extra(0).map(Device::from_handle);
     let Some(control) = env.take_bootstrap() else {
         return 1;
     };
-    let Ok(info) = fb.info() else { return 1 };
-    if info.bpp != 32 {
-        return 1;
-    }
-    let Ok(mapping) = fb.map(
-        info.pitch as u64 * info.height as u64,
-        MapFlags::WRITE.or(MapFlags::WRITE_COMBINE),
-    ) else {
+    let Some(screen) = Screen::open(framebuffer, gpu) else {
+        println!("display: no screen to draw on");
         return 1;
     };
-    // SAFETY: this broker alone owns the framebuffer mapping for its lifetime.
-    let screen = unsafe {
-        Canvas::from_raw(
-            mapping.base() as *mut u8,
-            info.width,
-            info.height,
-            info.pitch,
-        )
-    };
-    let mut pointer = mouse::Decoder::new(info.width, info.height);
+    let (width, height) = (screen.width(), screen.height());
+    let mut pointer = mouse::Decoder::new(width, height);
     let mut display = Display {
         screen,
         clients: Vec::new(),
@@ -147,12 +142,14 @@ fn run(mut env: Env) -> i32 {
     display.screen.clear(BACKGROUND);
     println!(
         "display: fullscreen {}x{}, keyboard{}",
-        info.width,
-        info.height,
+        width,
+        height,
         if mouse.is_some() { " and mouse" } else { " only" }
     );
     let mut decoder = keyboard::Decoder::new();
     loop {
+        // Everything drawn since the last time round, as one update.
+        display.screen.present();
         // Give input priority over a fast client's frame stream.
         let mut items = Vec::new();
         items.push((control.handle().raw(), Signals::READABLE));

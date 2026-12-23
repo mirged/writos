@@ -37,11 +37,11 @@ use crate::task::Process;
 /// thing more plainly.
 pub struct BootDevices {
     /// The boot framebuffer, if the loader reported one. Granted to
-    /// `"display"` at index 0 of its bootstrap message's capabilities.
+    /// `"display"`, which tells its devices apart with `device_info`.
     pub framebuffer: Option<Arc<Device>>,
-    /// The PS/2 keyboard. Granted to `"display"` at index 1.
+    /// The PS/2 keyboard. Granted to `"display"`.
     pub keyboard: Arc<Device>,
-    /// The PS/2 mouse. Granted to `"display"` at index 2.
+    /// The PS/2 mouse. Granted to `"display"`.
     pub pointer: Arc<Device>,
     /// The AC'97 audio controller, if the machine has one. Granted to
     /// `"audio"`, which is the only process that ever touches it.
@@ -52,6 +52,8 @@ pub struct BootDevices {
     pub network: Option<Arc<Device>>,
     /// Every xHCI controller, for `usb`.
     pub usb: Vec<Arc<Device>>,
+    /// The virtio GPU, if there is one. Granted to `"display"`, last.
+    pub gpu: Option<Arc<Device>>,
 }
 
 /// The boot policy: which capability classes each named module may hold.
@@ -69,7 +71,8 @@ fn policy(name: &str) -> CapSet {
         // The display broker is the only thing in the system that holds the
         // screen and the keyboard. Everything that wants to draw or to be
         // typed at is one of its clients, and holds a channel instead.
-        "display" => base.with(CapClass::Display).with(CapClass::Input),
+        // `Device` is for its GPU driver, which needs DMA memory.
+        "display" => base.with(CapClass::Display).with(CapClass::Input).with(CapClass::Device),
         // The text console gets a full-screen surface from the display
         // broker, keeping all device capabilities out of the shell session.
         "console" => base,
@@ -288,17 +291,16 @@ pub unsafe fn launch_boot_modules(boot_info: &BootInfo, devices: &BootDevices) -
             // and the mouse.
             // Every other program that draws gets a channel to it instead,
             // below.
-            "display" => match &devices.framebuffer {
-                Some(framebuffer) => alloc::vec![
-                    Handle::root(framebuffer.clone(), framebuffer.default_rights()),
-                    Handle::root(devices.keyboard.clone(), devices.keyboard.default_rights()),
-                    Handle::root(devices.pointer.clone(), devices.pointer.default_rights()),
-                ],
-                None => {
-                    crate::warn!("display broker launched with no framebuffer to drive");
-                    Vec::new()
+            "display" => {
+                if devices.framebuffer.is_none() && devices.gpu.is_none() {
+                    crate::warn!("display broker launched with no screen to drive");
                 }
-            },
+                [&devices.framebuffer, &Some(devices.keyboard.clone()), &Some(devices.pointer.clone()), &devices.gpu]
+                    .into_iter()
+                    .flatten()
+                    .map(|device| Handle::root(device.clone(), device.default_rights()))
+                    .collect()
+            }
             "console" => connect_to(&launched, "display", name).into_iter().collect(),
             // The two input devices first, with WRITE so the driver can feed
             // them (nothing else holds that right), then each controller.

@@ -210,6 +210,66 @@ impl Function {
     }
 }
 
+/// Where a modern virtio function keeps its registers, from the vendor
+/// capabilities in its configuration space.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct VirtioLayout {
+    /// The BAR everything below is in.
+    pub bar: usize,
+    /// Offset of the common configuration structure.
+    pub common: u32,
+    /// Offset of the notification area.
+    pub notify: u32,
+    /// Bytes between two queues' notification registers.
+    pub notify_multiplier: u32,
+}
+
+impl Function {
+    /// Walk the capability list for the virtio 1.0 structures (virtio 1.2,
+    /// section 4.1.4). `None` if the function has no such interface, or
+    /// spreads it over several BARs, which a [`crate::obj::Device`] cannot
+    /// describe.
+    ///
+    /// # Safety
+    /// See [`read32`].
+    pub unsafe fn virtio_layout(&self) -> Option<VirtioLayout> {
+        const STATUS_CAPABILITIES: u16 = 1 << 4;
+        const CAP_VENDOR: u32 = 0x09;
+        const CFG_COMMON: u32 = 1;
+        const CFG_NOTIFY: u32 = 2;
+
+        // SAFETY: forwarded contract.
+        let read = |offset: u8| unsafe { read32(self.address, offset) };
+        if (read(COMMAND) >> 16) as u16 & STATUS_CAPABILITIES == 0 {
+            return None;
+        }
+        let mut common = None;
+        let mut notify = None;
+        let mut at = (read(0x34) & 0xFC) as u8;
+        // The list fits in 192 bytes, so a longer walk is a loop.
+        for _ in 0..48 {
+            // Below 0x40 is the header; past 0xEC the 20 bytes would wrap.
+            if !(0x40..=0xEC).contains(&at) {
+                break;
+            }
+            let head = read(at);
+            if head & 0xFF == CAP_VENDOR {
+                let bar = (read(at + 4) & 0xFF) as usize;
+                let offset = read(at + 8);
+                match head >> 24 {
+                    CFG_COMMON if common.is_none() => common = Some((bar, offset)),
+                    CFG_NOTIFY if notify.is_none() => notify = Some((bar, offset, read(at + 16))),
+                    _ => {}
+                }
+            }
+            at = ((head >> 8) & 0xFC) as u8;
+        }
+        let (bar, common) = common?;
+        let (notify_bar, notify, notify_multiplier) = notify?;
+        (bar == notify_bar && bar < self.bars.len()).then_some(VirtioLayout { bar, common, notify, notify_multiplier })
+    }
+}
+
 /// Command register bits.
 const COMMAND: u8 = 0x04;
 const COMMAND_IO_SPACE: u16 = 1 << 0;

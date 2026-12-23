@@ -242,6 +242,7 @@ pub extern "C" fn kmain(magic: u32, info: u64) -> ! {
     let mut storage = claim_pci(&functions, obj::device::PciRole::VirtioBlk, "storage");
     let network = claim_pci(&functions, obj::device::PciRole::E1000, "network");
     let usb = claim_all_xhci(&functions);
+    let gpu = claim_virtio_gpu(&functions);
 
     // No disk controller a driver here can drive -- every real machine, for
     // now -- but the loader brought the disk image along as a module: serve
@@ -254,7 +255,7 @@ pub extern "C" fn kmain(magic: u32, info: u64) -> ! {
         }
     }
 
-    let devices = launch::BootDevices { framebuffer, keyboard, pointer, audio, storage, network, usb };
+    let devices = launch::BootDevices { framebuffer, keyboard, pointer, audio, storage, network, usb, gpu };
 
     // SAFETY: memory management and the scheduler are up, and `boot_info` has
     // been relocated to the direct physical map.
@@ -305,6 +306,8 @@ fn claim_pci(
         // it has been tested against.
         obj::device::PciRole::E1000 => (|f| f.vendor == 0x8086 && f.device == 0x100E, &[0]),
         obj::device::PciRole::Xhci => (is_xhci, &[0]),
+        // Its BAR is wherever its capabilities say: `claim_virtio_gpu`.
+        obj::device::PciRole::VirtioGpu => return None,
     };
 
     let function = functions.iter().find(|f| {
@@ -351,6 +354,28 @@ fn claim_all_xhci(functions: &[arch::x86_64::pci::Function]) -> alloc::vec::Vec<
         claimed.push(device);
     }
     claimed
+}
+
+/// Claim the first virtio GPU (0x1AF4:0x1050). There is no legacy version of
+/// this device, so its registers are in whichever BAR its PCI capabilities
+/// name: 2 on `virtio-vga`, 4 on `virtio-gpu-pci`.
+fn claim_virtio_gpu(functions: &[arch::x86_64::pci::Function]) -> Option<alloc::sync::Arc<obj::Device>> {
+    let function = functions.iter().find(|f| f.vendor == 0x1AF4 && f.device == 0x1050)?;
+    // SAFETY: the boot CPU, single-threaded, before userspace exists.
+    let layout = unsafe { function.virtio_layout() };
+    let Some((layout, base)) = layout.and_then(|l| Some((l, function.mmio_base(l.bar)?))) else {
+        warn!("pci: the virtio GPU has no register layout this kernel understands; leaving it alone");
+        return None;
+    };
+    // SAFETY: from the scan, claimed once, before userspace exists.
+    let device = unsafe { obj::Device::pci(obj::device::PciRole::VirtioGpu, function, &[layout.bar]) };
+    // SAFETY: once, and the register block belongs to the function above.
+    unsafe { drivers::gpu::remember(base + layout.common as u64) };
+    info!(
+        "pci: claimed gpu at {:02x}:{:02x}.{} ({:04x}:{:04x}), registers at {:#x}",
+        function.address.bus, function.address.slot, function.address.func, function.vendor, function.device, base
+    );
+    Some(device)
 }
 
 fn banner() {

@@ -931,13 +931,14 @@ fn sys_device_info(args: &Args) -> Result<i64, Error> {
         DeviceKind::RamDisk { size, .. } => {
             DeviceInfo { kind: device_kind::RAM_DISK, present: 1, mmio_len: size, ..Default::default() }
         }
-        DeviceKind::Pci { role, vendor, device, windows, irq, mmio } => {
+        DeviceKind::Pci { role, vendor, device, windows, irq, mmio, virtio } => {
             let mut info = DeviceInfo {
                 kind: match role {
                     crate::obj::device::PciRole::Ac97 => device_kind::AC97,
                     crate::obj::device::PciRole::VirtioBlk => device_kind::VIRTIO_BLK,
                     crate::obj::device::PciRole::E1000 => device_kind::E1000,
                     crate::obj::device::PciRole::Xhci => device_kind::XHCI,
+                    crate::obj::device::PciRole::VirtioGpu => device_kind::VIRTIO_GPU,
                 },
                 vendor: vendor as u32,
                 device: device as u32,
@@ -949,6 +950,11 @@ fn sys_device_info(args: &Args) -> Result<i64, Error> {
             for (index, window) in windows.iter().enumerate() {
                 info.port_base[index] = window.base as u32;
                 info.port_len[index] = window.len as u32;
+            }
+            if let Some(layout) = virtio {
+                info.virtio_common = layout.common;
+                info.virtio_notify = layout.notify;
+                info.virtio_notify_multiplier = layout.notify_multiplier;
             }
             info
         }

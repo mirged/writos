@@ -1,7 +1,7 @@
 //! The pointer the display draws while a window manager runs: windows no
 //! longer fill the screen, so no client can draw it for the others.
 
-use libdraw::Canvas;
+use crate::screen::Screen;
 
 pub const WIDTH: i32 = 12;
 pub const HEIGHT: i32 = 19;
@@ -30,8 +30,8 @@ const SHAPE: [&[u8; 12]; 19] = [
     b"       ###  ",
 ];
 
-/// Draw the pointer with its hot spot at `x`, `y`, clipped to the canvas.
-pub fn draw(canvas: &mut Canvas, x: i32, y: i32) {
+/// Draw the pointer with its hot spot at `x`, `y`, clipped to the screen.
+pub fn draw(screen: &mut Screen, x: i32, y: i32) {
     for (row, line) in SHAPE.iter().enumerate() {
         for (col, &cell) in line.iter().enumerate() {
             let color = match cell {
@@ -41,7 +41,7 @@ pub fn draw(canvas: &mut Canvas, x: i32, y: i32) {
             };
             let (px, py) = (x + col as i32, y + row as i32);
             if px >= 0 && py >= 0 {
-                canvas.put_pixel(px as u32, py as u32, color);
+                screen.put_pixel(px as u32, py as u32, color);
             }
         }
     }

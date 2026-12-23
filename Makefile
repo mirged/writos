@@ -16,6 +16,7 @@
 #   DOOM_WAD=/path...  package a different IWAD (as /system/packages/doom/doom.wad)
 #   DISK_SIZE_MB=512   larger filesystem image
 #   AUDIODEV=none      keep the host quiet
+#   GPU=virtio         a virtio GPU, driven by WritOS's own driver
 #   QEMU_ACCEL="-accel tcg"  run without KVM
 #
 # Linux programs (docs/MUSL.md) are built separately, because building them
@@ -48,6 +49,10 @@ HOI4_SMP     ?= 8
 AUDIODEV     ?= sdl
 comma        := ,
 AUDIODEV_ARGS ?= $(if $(filter wav,$(AUDIODEV)),wav$(comma)path=$(BUILD)/audio.wav,$(AUDIODEV))
+
+# Graphics. `std` is a plain framebuffer; `virtio` is a virtio-vga, which the
+# display service drives itself (user/display/src/gpu.rs).
+GPU          ?= std
 
 # Storage: a WritFS image built on the host with tools/writfs
 # (docs/FILESYSTEM.md). DISK_FORMAT=fat builds a FAT image with mtools
@@ -88,14 +93,14 @@ LIBLX        := $(LX_DIR)/liblx.a
 # `-boot d` matters: the FAT image `make disk` builds has a boot signature of
 # its own, and the BIOS would boot it instead of the CD.
 QEMU_FLAGS   = -machine q35 -cpu $(QEMU_CPU) -smp $(QEMU_SMP) -m $(QEMU_MEM) \
-                -no-reboot -no-shutdown -boot d \
+                -no-reboot -no-shutdown -boot d -vga $(GPU) \
                 -device isa-debug-exit,iobase=0xf4,iosize=0x04 \
                 -audiodev $(AUDIODEV_ARGS),id=snd0 -device AC97,audiodev=snd0 \
                 -netdev user,id=net0 -device e1000,netdev=net0 \
                 -drive file=$(DISK),if=virtio,format=raw
 
 .PHONY: all build kernel tools user modules iso disk run run-hoi4 hoi4-disk run-hollywood run-vm test-vm debug sysroot lx lx-apps curl kirc mlcde gcc demo-video \
-        test test-fs test-apps test-video test-cc test-edit test-audio test-shell test-desktop test-shell-parser test-fat-read test-terminal test-doom-libc test-lua test-linux test-gl \
+        test test-fs test-apps test-video test-cc test-edit test-audio test-shell test-gpu test-desktop test-shell-parser test-fat-read test-terminal test-doom-libc test-lua test-linux test-gl \
         test-net test-curl test-kirc test-gcc \
         test-shell-features test-editor test-writfs test-snapshot test-restart test-httpd stress test-stress \
         fmt clippy clean help
@@ -180,7 +185,7 @@ modules: tools user
 		--cap PROCESS --cap CHANNEL --cap MEMORY --cap CLOCK --cap LOAD --cap DEBUG \
 		--stack 256K --heap 4M --max-memory 64M
 	$(NXFPACK) $(USER_DIR)/display -o $(MODULE_DIR)/display.nxf --name display --service --strict \
-		--cap DISPLAY --cap INPUT --cap CHANNEL --cap MEMORY \
+		--cap DISPLAY --cap INPUT --cap DEVICE --cap CHANNEL --cap MEMORY \
 		--stack 256K --heap 4M --max-memory 512M
 	$(NXFPACK) $(USER_DIR)/console -o $(MODULE_DIR)/console.nxf --name console --service --strict \
 		--cap CHANNEL --cap MEMORY \
@@ -548,6 +553,10 @@ test-vm: $(ISO) $(DISK) $(VM_FILES)
 test-shell: $(ISO) $(DISK)
 	@python3 scripts/shell-test.py
 
+# The virtio-gpu driver, with and without a boot framebuffer to take over from.
+test-gpu: $(ISO) $(DISK)
+	@python3 scripts/gpu-test.py
+
 # The shell's variables, chaining, redirection and file commands, checked by
 # reading the disk back.
 test-shell-features: $(ISO) $(DISK)
@@ -662,6 +671,7 @@ help:
 	  '  make test-curl     Run curl against the host and the internet' \
 	  '  make test-kirc     Run kirc against an IRC server on the host' \
 	  '  make test-gcc      Compile, link and run C programs with GCC on WritOS' \
+	  '  make test-gpu      Draw the screen through the virtio-gpu driver' \
 	  '  make test-edit     Edit and save a file with the editor' \
 	  '  make test-audio    Check sound using QEMU'"'"'s wav backend' \
 	  '  make test-video    Play the demo video and check picture and sound' \

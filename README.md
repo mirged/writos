@@ -38,6 +38,7 @@ and the whole thing runs in QEMU today.
 | SMP: application processors from the ACPI MADT; per-CPU run queues, idle CPUs steal work | working |
 | RAM above 4 GiB; AVX state saved with `xsave` | working |
 | Unmodified Linux binaries, typed by path at the shell (glibc root at `/system/linux`) | working: static and dynamic glibc, C++, Debian `ls`/`sort`/`sha256sum` |
+| Graphics: boot framebuffer, or a 2D virtio-gpu driver (`make run GPU=virtio`) | working |
 | Networking: e1000, ARP/IPv4/TCP/UDP, DHCP, socket service (`docs/NET.md`) | working |
 | Linux sockets and name resolution through liblx | working: curl 8.11, kirc 1.2 |
 | GCC 14.2 and binutils 2.43 running on WritOS (`docs/GCC.md`) | working: C |
