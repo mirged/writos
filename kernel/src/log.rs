@@ -28,8 +28,8 @@ impl Level {
         match self {
             Level::Fatal => "FATAL",
             Level::Error => "ERROR",
-            Level::Warn => " WARN",
-            Level::Info => " INFO",
+            Level::Warn => "WARN",
+            Level::Info => "INFO",
             Level::Debug => "DEBUG",
             Level::Trace => "TRACE",
         }
