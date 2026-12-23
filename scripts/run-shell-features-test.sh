@@ -18,26 +18,7 @@ source "${ROOT}/scripts/lib/guest.sh"
 require_files "${ISO}" "${SOURCE_DISK}"
 cp "${SOURCE_DISK}" "${DISK}"
 boot_guest
-
-completed=0
-# Wait for the shell to finish the next command line.
-run() {
-    local before
-    before=$(plain_log | grep -c "shell: command complete")
-    type_line "$1"
-    for (( waited = 0; waited < 240; waited++ )); do
-        (( $(plain_log | grep -c "shell: command complete") > before )) && { sleep 0.3; return 0; }
-        sleep 0.25
-    done
-    echo "run-shell-features-test: FAIL -- '$1' did not complete" >&2
-    exit 1
-}
-
-for (( waited = 0; waited < 160; waited++ )); do
-    plain_log | grep -q "shell: ready" && break
-    sleep 0.25
-done
-plain_log | grep -q "shell: ready" || { echo "run-shell-features-test: FAIL -- no shell" >&2; exit 1; }
+wait_for_shell
 
 run 'NAME=world; echo hello $NAME "${NAME}s" > /tmp/sf1.txt'
 run 'false || echo or-ran >> /tmp/sf1.txt; true && echo and-ran >> /tmp/sf1.txt'
@@ -55,17 +36,6 @@ run 'cd /tmp; pwd > /tmp/sf8.txt; cp /system/commands/tree.nxf /tmp/walk.nxf && 
 monitor "screendump ${ROOT}/build/shell-features.ppm"
 shutdown_guest
 
-check() {
-    local name="$1" file="$2" expected="$3" actual
-    actual="$("${ROOT}/scripts/disk" cat "${DISK}" "/tmp/${file}" 2>/dev/null)"
-    if [[ "${actual}" == *"${expected}"* ]]; then
-        echo "run-shell-features-test: OK   ${name}"
-    else
-        echo "run-shell-features-test: FAIL -- ${name}: /tmp/${file} lacks '${expected}'" >&2
-        printf '%s\n' "${actual}" | head -10 >&2
-        fail=1
-    fi
-}
 check "variables expand, unsplit" sf1.txt "hello world worlds"
 check "|| runs after failure" sf1.txt "or-ran"
 check "&& runs after success" sf1.txt "and-ran"

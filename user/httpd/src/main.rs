@@ -59,7 +59,8 @@ fn run(mut env: Env) -> i32 {
             return 2;
         }
     };
-    let root = String::from(args.get(1).map(String::as_str).unwrap_or(DEFAULT_ROOT).trim_end_matches('/'));
+    let root = env.path(args.get(1).map(String::as_str).unwrap_or(DEFAULT_ROOT));
+    let root = String::from(root.trim_end_matches('/'));
 
     // The shell's session: console, files, then display, audio and network
     // as granted, the network last.

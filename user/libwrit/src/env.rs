@@ -134,6 +134,14 @@ impl Env {
         })
     }
 
+    /// The absolute path a command-line argument names: relative ones start
+    /// from the directory the program was started in (`PWD`), or from `/` if
+    /// the launcher did not say.
+    pub fn path(&self, input: &str) -> alloc::string::String {
+        let cwd = self.var("PWD").filter(|dir| dir.starts_with('/')).unwrap_or("/");
+        crate::path::resolve(cwd, input)
+    }
+
     pub(crate) fn set_vars(&mut self, vars: Vec<alloc::string::String>) {
         self.vars = vars;
     }

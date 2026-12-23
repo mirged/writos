@@ -102,7 +102,7 @@ QEMU_FLAGS   = -machine q35 -cpu $(QEMU_CPU) -smp $(QEMU_SMP) -m $(QEMU_MEM) \
 .PHONY: all build kernel tools user modules iso disk run run-hoi4 hoi4-disk run-hollywood run-vm test-vm debug sysroot lx lx-apps curl kirc mlcde gcc demo-video \
         test test-fs test-apps test-video test-cc test-edit test-audio test-shell test-gpu test-desktop test-shell-parser test-fat-read test-terminal test-doom-libc test-lua test-linux test-gl \
         test-net test-curl test-kirc test-gcc \
-        test-shell-features test-editor test-writfs test-snapshot test-restart test-httpd stress test-stress \
+        test-shell-features test-completion test-editor test-writfs test-snapshot test-restart test-httpd stress test-stress \
         fmt clippy clean help
 
 # --- What you actually run --------------------------------------------------
@@ -562,6 +562,10 @@ test-gpu: $(ISO) $(DISK)
 test-shell-features: $(ISO) $(DISK)
 	@scripts/run-shell-features-test.sh
 
+# Tab completion and relative paths, with real Tab keys.
+test-completion: $(ISO) $(DISK)
+	@scripts/run-completion-test.sh
+
 # The editor's buffer, undo and syntax highlighting, on the host.
 test-editor:
 	@mkdir -p $(BUILD)
@@ -672,6 +676,7 @@ help:
 	  '  make test-kirc     Run kirc against an IRC server on the host' \
 	  '  make test-gcc      Compile, link and run C programs with GCC on WritOS' \
 	  '  make test-gpu      Draw the screen through the virtio-gpu driver' \
+	  '  make test-completion  Tab completion and relative paths in the shell' \
 	  '  make test-edit     Edit and save a file with the editor' \
 	  '  make test-audio    Check sound using QEMU'"'"'s wav backend' \
 	  '  make test-video    Play the demo video and check picture and sound' \

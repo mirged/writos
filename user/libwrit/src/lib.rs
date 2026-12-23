@@ -36,6 +36,7 @@ pub mod device;
 pub mod env;
 pub mod io;
 pub mod mem;
+pub mod path;
 pub mod process;
 pub mod session;
 pub mod rt;

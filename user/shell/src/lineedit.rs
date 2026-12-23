@@ -15,23 +15,26 @@ use alloc::vec::Vec;
 use libwrit::abi::proto;
 use libwrit::{Channel, Message};
 
-/// Command words, for completion at the start of a line.
-const COMMANDS: &[&str] = &[
-    "help", "pwd", "cd", "ls", "cat", "touch", "write", "append", "mkdir", "rm", "stat", "df",
-    "fstest", "run", "echo", "clear", "about", "history", "source", "cp", "grep", "more", "uptime",
-    "font", "mv", "head", "tail", "wc", "find", "rmdir", "export", "unset", "set", "env", "true", "false", "jobs", "kill",
-    "snapshot", "rollback", "alias", "unalias", "which", "type", "exit",
-];
+use crate::syntax;
+
+/// What completion needs to know about the session.
+pub struct Context<'a> {
+    pub files: Option<&'a Channel>,
+    pub cwd: &'a str,
+    pub path: &'a str,
+    pub aliases: &'a [(String, String)],
+    /// The value of a shell variable, empty if it is not set.
+    pub var: &'a dyn Fn(&str) -> String,
+}
 
 /// Read and edit one line, return it without the newline. Pushes non-empty
 /// lines onto `history`.
 pub fn read_line(
     console: &Channel,
-    files: Option<&Channel>,
-    cwd: &str,
-    path: &str,
+    context: &Context,
     history: &mut Vec<String>,
 ) -> String {
+    let cwd = context.cwd;
     prompt(console, cwd);
     let Some((cols, rows)) = info(console) else {
         return String::new();
@@ -207,9 +210,7 @@ pub fn read_line(
             0x09 => {
                 complete(
                     console,
-                    files,
-                    cwd,
-                    path,
+                    context,
                     col0,
                     &mut row0,
                     cols,
@@ -290,17 +291,17 @@ fn place(console: &Channel, col0: u32, row0: u32, cols: u32, index: usize) {
 // Completion
 // ---------------------------------------------------------------------------
 
-/// Complete the word before the cursor: a command at the start of the line, a
+/// Complete the word before the cursor: a command where one is expected, a
 /// file name anywhere else.
 ///
-/// A single match is inserted whole (with a trailing space after a command); an
-/// ambiguous set extends the common prefix. A repeated Tab lists candidates,
-/// then restores the prompt, editable line and insertion point.
+/// Only the last component of a path is replaced, so what was typed before it
+/// (`../`, `/home/`, `$HOME/`) stays. A single match is inserted whole, with a
+/// space after it unless it is a directory; an ambiguous set extends the
+/// common prefix. A repeated Tab lists candidates, then restores the prompt,
+/// editable line and insertion point.
 fn complete(
     console: &Channel,
-    files: Option<&Channel>,
-    cwd: &str,
-    path: &str,
+    context: &Context,
     col0: u32,
     row0: &mut u32,
     cols: u32,
@@ -309,43 +310,10 @@ fn complete(
     cursor: &mut usize,
     show_matches: bool,
 ) {
-    let mut start = *cursor;
-    while start > 0 && !line[start - 1].is_whitespace() {
-        start -= 1;
-    }
-    let token: String = line[start..*cursor].iter().collect();
-
-    let candidates: Vec<String> = if start == 0 {
-        let mut names: Vec<String> = COMMANDS.iter().map(|name| String::from(*name)).collect();
-        // Every command along PATH. The boot set lives in /system/boot,
-        // not on PATH, so services never show up as commands.
-        if let Some(files) = files {
-            for dir in path.split(':').filter(|dir| !dir.is_empty()) {
-                let dir = alloc::format!("{}/", dir.trim_end_matches('/'));
-                names.extend(list_names(files, "/", &dir).into_iter().filter_map(|name| {
-                    name.to_ascii_lowercase().strip_suffix(".nxf").map(String::from)
-                }));
-            }
-        }
-        names.sort();
-        names.dedup();
-        names
-            .into_iter()
-            .filter(|name| name.starts_with(&token.to_ascii_lowercase()))
-            .collect()
-    } else if let Some(files) = files {
-        let (directory, prefix) = split_directory(&token);
-        list_names(files, cwd, &directory)
-            .into_iter()
-            .filter(|name| {
-                name.to_ascii_lowercase()
-                    .starts_with(&prefix.to_ascii_lowercase())
-            })
-            .collect()
-    } else {
-        Vec::new()
+    let Some(word) = syntax::word_at_end(&line[..*cursor], context.var) else {
+        return;
     };
-
+    let candidates = candidates(context, &word);
     if candidates.is_empty() {
         return;
     }
@@ -353,88 +321,100 @@ fn complete(
         write(console, "\n\x1b[2m");
         crate::write_text(console, &candidates.join("   "));
         write(console, "\x1b[0m\n");
-        prompt(console, cwd);
+        prompt(console, context.cwd);
         if let Some((_, row)) = crate::lineedit::cursor(console) {
             *row0 = row;
         }
         render(console, col0, row0, cols, rows, line, *cursor, line.len());
         return;
     }
-    let completion = if candidates.len() == 1 {
-        let mut only = candidates[0].clone();
-        if start == 0 || !only.ends_with('/') {
-            only.push(' ');
+    let completion = if let [only] = candidates.as_slice() {
+        let mut text = syntax::quoted(only, word.quote);
+        if !only.ends_with('/') {
+            text.extend(word.quote);
+            text.push(' ');
         }
-        only
+        text
     } else {
-        common_prefix(&candidates)
+        let common = common_prefix(&candidates);
+        if common.chars().count() <= word.prefix.chars().count() {
+            return;
+        }
+        syntax::quoted(&common, word.quote)
     };
 
-    let new_token: Vec<char> = completion.chars().collect();
-    if new_token.len() <= *cursor - start {
-        return;
-    }
     let previous = line.len();
-    line.splice(start..*cursor, new_token.iter().copied());
-    *cursor = start + new_token.len();
+    let inserted = completion.chars().count();
+    line.splice(word.start..*cursor, completion.chars());
+    *cursor = word.start + inserted;
     render(console, col0, row0, cols, rows, line, *cursor, previous);
 }
 
-/// Split a partially typed path into `(directory, last component)`. The
-/// directory keeps its trailing slash, or is empty for a bare name.
-fn split_directory(token: &str) -> (String, String) {
-    match token.rfind('/') {
-        Some(index) => (
-            String::from(&token[..=index]),
-            String::from(&token[index + 1..]),
-        ),
-        None => (String::new(), String::from(token)),
-    }
-}
-
-/// The names in the directory a completion token names.
-fn list_names(files: &Channel, cwd: &str, directory: &str) -> Vec<String> {
-    let path = crate::files::resolve(cwd, if directory.is_empty() { "." } else { directory });
-    let Ok(reply) = files.call_with(
-        Message::new(proto::FS_LIST).with_payload(path.as_bytes()),
-        8192,
-        0,
-    ) else {
-        return Vec::new();
-    };
-    let mut names = Vec::new();
-    for record in reply.payload.split(|byte| *byte == 0) {
-        let Ok(text) = core::str::from_utf8(record) else {
-            continue;
+/// Everything `word` could become, sorted. Directories end in `/`.
+fn candidates(context: &Context, word: &syntax::Partial) -> Vec<String> {
+    let first = word.before.first().map(String::as_str);
+    let names_command = !word.redirect
+        && match first {
+            None => true,
+            Some("run") => word.before.len() == 1,
+            Some("which" | "type") => true,
+            _ => false,
         };
-        let mut fields = text.split('\t');
-        if let Some(name) = fields.next() {
-            if !name.is_empty() {
-                let mut name = String::from(name);
-                if fields.next() == Some("d") {
-                    name.push('/');
-                }
-                names.push(name);
-            }
+    let mut names: Vec<String> = Vec::new();
+    if names_command && word.directory.is_empty() {
+        names.extend(crate::BUILTINS.iter().map(|name| String::from(*name)));
+        names.push(String::from("run"));
+        names.extend(context.aliases.iter().map(|(name, _)| name.clone()));
+        // Every command along PATH, then the working directory, which is
+        // where the shell looks. The boot set lives in /system/boot, not on
+        // PATH, so services never show up as commands.
+        for dir in context.path.split(':').filter(|dir| !dir.is_empty()).chain([context.cwd]) {
+            names.extend(
+                list_names(context, dir)
+                    .into_iter()
+                    .filter_map(|name| name.to_ascii_lowercase().strip_suffix(".nxf").map(String::from)),
+            );
+        }
+    } else {
+        names = list_names(context, &word.directory);
+        if word.prefix == ".." {
+            names.push(String::from("../"));
+        }
+        if matches!(first, Some("cd" | "rmdir")) && !word.redirect {
+            names.retain(|name| name.ends_with('/'));
         }
     }
+    let prefix = word.prefix.to_ascii_lowercase();
+    names.retain(|name| name.to_ascii_lowercase().starts_with(&prefix));
+    names.sort();
+    names.dedup();
     names
+}
+
+/// The names in `directory`, which is relative to the working directory.
+fn list_names(context: &Context, directory: &str) -> Vec<String> {
+    let Some(files) = context.files else {
+        return Vec::new();
+    };
+    let path = crate::files::resolve(context.cwd, directory);
+    crate::files::entries(files, &path)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(mut name, is_directory, _)| {
+            if is_directory {
+                name.push('/');
+            }
+            name
+        })
+        .collect()
 }
 
 /// The longest string every candidate starts with.
 fn common_prefix(candidates: &[String]) -> String {
     let mut prefix: Vec<char> = candidates[0].chars().collect();
     for candidate in &candidates[1..] {
-        let chars: Vec<char> = candidate.chars().collect();
-        let common = prefix
-            .iter()
-            .zip(chars.iter())
-            .take_while(|(a, b)| a == b)
-            .count();
+        let common = prefix.iter().zip(candidate.chars()).take_while(|(a, b)| **a == *b).count();
         prefix.truncate(common);
-        if prefix.is_empty() {
-            break;
-        }
     }
     prefix.into_iter().collect()
 }

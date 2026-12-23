@@ -48,8 +48,8 @@ fn run(mut env: Env) -> i32 {
     let files = env.take_extra(0).map(Channel::from_handle);
     let args: Vec<String> = env.args().to_vec();
 
-    let Some(path) = args.get(1).cloned() else {
-        out(&console, "usage: run /bin/cc.nxf <source.c>\n");
+    let Some(path) = args.get(1).map(|path| env.path(path)) else {
+        out(&console, "usage: cc <source.c>\n");
         return 2;
     };
     let Some(files) = files.as_ref() else {

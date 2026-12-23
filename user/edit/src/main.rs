@@ -287,7 +287,7 @@ impl App {
 
     /// Open `path` in a tab, or switch to the tab already showing it.
     fn open(&mut self, path: &str) {
-        let path = resolve(&self.cwd, path);
+        let path = libwrit::path::resolve(&self.cwd, path);
         if let Some(index) = self.tabs.iter().position(|t| t.path.eq_ignore_ascii_case(&path)) {
             self.current = index;
             return;
@@ -619,7 +619,7 @@ impl App {
             PromptKind::Open if !text.is_empty() => self.open(&text),
             PromptKind::Open => {}
             PromptKind::SaveAs if !text.is_empty() => {
-                let path = resolve(&self.cwd, &text);
+                let path = libwrit::path::resolve(&self.cwd, &text);
                 let tab = self.tab();
                 tab.path = path;
                 tab.lang = highlight::Lang::for_path(&tab.path);
@@ -850,22 +850,6 @@ fn digits(mut n: usize) -> usize {
         count += 1;
     }
     count
-}
-
-/// An absolute path for `input`, relative to `cwd`, with `.` and `..` resolved.
-fn resolve(cwd: &str, input: &str) -> String {
-    let mut parts: Vec<&str> = Vec::new();
-    let base = if input.starts_with('/') { "" } else { cwd };
-    for part in base.split('/').chain(input.split('/')) {
-        match part {
-            "" | "." => {}
-            ".." => {
-                parts.pop();
-            }
-            part => parts.push(part),
-        }
-    }
-    format!("/{}", parts.join("/"))
 }
 
 // ---------------------------------------------------------------------------

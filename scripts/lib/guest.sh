@@ -56,13 +56,13 @@ monitor() {
 }
 
 # QEMU's `sendkey` names keys, not characters, so punctuation and capitals are
-# spelled out as the keys (and shift) that produce them.
+# spelled out as the keys (and shift) that produce them. A tab is the Tab key.
 type_line() {
     local text="$1" char key i
     for (( i = 0; i < ${#text}; i++ )); do
         char="${text:i:1}"
         case "${char}" in
-            " ") key=spc ;; "/") key=slash ;; ".") key=dot ;; "-") key=minus ;; "=") key=equal ;;
+            $'\t') key=tab ;; " ") key=spc ;; "/") key=slash ;; ".") key=dot ;; "-") key=minus ;; "=") key=equal ;;
             ",") key=comma ;; ";") key=semicolon ;; "_") key=shift-minus ;; "\$") key=shift-4 ;;
             "&") key=shift-7 ;; "*") key=shift-8 ;; "(") key=shift-9 ;; ")") key=shift-0 ;;
             "#") key=shift-3 ;; "!") key=shift-1 ;; "@") key=shift-2 ;; "%") key=shift-5 ;;
@@ -111,6 +111,37 @@ wait_for_mount() {
     [[ -s "${LOG}" ]] || echo "${NAME}: the serial log is empty; QEMU produced nothing at all" >&2
     tail -20 "${LOG}" >&2
     exit 1
+}
+
+# Wait for the shell's first prompt.
+wait_for_shell() {
+    wait_for_log "shell: ready" 40 || { echo "${NAME}: FAIL -- no shell" >&2; exit 1; }
+}
+
+# Wait for the shell to finish the next command line.
+run() {
+    local before
+    before=$(plain_log | grep -c "shell: command complete")
+    type_line "$1"
+    for (( waited = 0; waited < 240; waited++ )); do
+        (( $(plain_log | grep -c "shell: command complete") > before )) && { sleep 0.3; return 0; }
+        sleep 0.25
+    done
+    echo "${NAME}: FAIL -- '$1' did not complete" >&2
+    exit 1
+}
+
+# Check that /tmp/$2 on the guest's disk contains $3. After shutdown_guest.
+check() {
+    local name="$1" file="$2" expected="$3" actual
+    actual="$("${ROOT}/scripts/disk" cat "${DISK}" "/tmp/${file}" 2>/dev/null)"
+    if [[ "${actual}" == *"${expected}"* ]]; then
+        echo "${NAME}: OK   ${name}"
+    else
+        echo "${NAME}: FAIL -- ${name}: /tmp/${file} lacks '${expected}'" >&2
+        printf '%s\n' "${actual}" | head -10 >&2
+        fail=1
+    fi
 }
 
 # A program's output line, as mirrored into the log under EXPECT_PREFIX.

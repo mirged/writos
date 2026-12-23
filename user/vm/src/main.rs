@@ -55,22 +55,22 @@ struct Options {
     append: String,
 }
 
-fn parse(args: &[String]) -> Result<Options, String> {
+fn parse(env: &Env) -> Result<Options, String> {
     let mut options = Options {
         memory_mib: 256,
         kernel: DEFAULT_KERNEL.into(),
         initrd: Some(DEFAULT_INITRD.into()),
         append: DEFAULT_APPEND.into(),
     };
-    let mut iter = args.iter().skip(1);
+    let mut iter = env.args().iter().skip(1);
     while let Some(arg) = iter.next() {
         let mut value = || iter.next().cloned().ok_or_else(|| alloc::format!("{arg} needs a value"));
         match arg.as_str() {
             "-m" => options.memory_mib = value()?.parse().map_err(|_| "-m takes MiB".to_string())?,
-            "-k" => options.kernel = value()?,
+            "-k" => options.kernel = env.path(&value()?),
             "-i" => {
                 let path = value()?;
-                options.initrd = if path == "none" { None } else { Some(path) };
+                options.initrd = if path == "none" { None } else { Some(env.path(&path)) };
             }
             "-a" => options.append = value()?,
             "-e" => {
@@ -218,7 +218,7 @@ fn read_file(files: &Channel, path: &str) -> Result<FileBuffer, String> {
 }
 
 fn start(env: &Env, term: &Terminal, files: Option<&Channel>) -> Result<i32, String> {
-    let options = parse(env.args())?;
+    let options = parse(&env)?;
     let files = files.ok_or("no filesystem connection")?;
 
     let image = read_file(files, &options.kernel)?;

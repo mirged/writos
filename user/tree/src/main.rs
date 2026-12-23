@@ -6,7 +6,7 @@
 //! shows up as an entry in the wrong place or a missing branch rather than as a
 //! test assertion nobody reads.
 //!
-//! Launch it from the shell with `run /bin/tree.nxf`.
+//! `tree` walks the whole volume, `tree <directory>` one part of it.
 
 #![no_std]
 #![no_main]
@@ -45,12 +45,13 @@ fn run(mut env: Env) -> i32 {
         return 1;
     };
 
+    let root = env.path(env.args().get(1).map(String::as_str).unwrap_or("/"));
     let mut out = String::new();
-    out.push_str("tree: /\n");
+    let _ = writeln!(out, "tree: {root}");
     let mut walked = 0usize;
     let mut files_seen = 0usize;
     let mut dirs_seen = 0usize;
-    walk(&files, "/", 0, &mut out, &mut walked, &mut files_seen, &mut dirs_seen);
+    walk(&files, &root, 0, &mut out, &mut walked, &mut files_seen, &mut dirs_seen);
 
     let _ = writeln!(out, "tree: {dirs_seen} directories, {files_seen} files");
     // Console requests have finite receive buffers (the shell writes in the

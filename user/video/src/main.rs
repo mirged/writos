@@ -84,7 +84,8 @@ fn run(mut env: Env) -> i32 {
     } else {
         // A playlist from the command line: Esc or the end of it leaves.
         let entries: Vec<Entry> = args
-            .into_iter()
+            .iter()
+            .map(|path| env.path(path))
             .map(|path| Entry { name: base_name(&path), path, size: 0, header: None })
             .collect();
         let _ = app.play_list(&entries, 0, &mut errors);

@@ -99,5 +99,14 @@ Help groups related commands and accepts individual command names. File argument
 counts are checked before execution, and common errors use plain-language text.
 Directory listings put folders first and show sizes in B/KiB/MiB. A second Tab
 lists ambiguous completions without discarding the line being edited. Directory
-completion adds `/`, and Ctrl+Left/Right and Ctrl+D support word movement and
+completion adds `/`. Completion follows the shell's own syntax: it offers
+commands after `;`, `|`, `&&` and `||` as well as at the start of the line,
+replaces only the last component of a path, expands variables to look inside
+`$HOME/`, and escapes or closes quotes around names with spaces. `cd` and
+`rmdir` are offered directories only.
+
+The filesystem service takes absolute paths. Programs turn an argument into one
+with `Env::path`, which starts from the shell's directory (`PWD`).
+
+Ctrl+Left/Right and Ctrl+D support word movement and
 forward deletion.

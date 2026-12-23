@@ -47,37 +47,14 @@ pub fn change_dir(console: &Channel, files: &Channel, cwd: &mut String, rest: &s
     }
 }
 
-pub fn resolve(cwd: &str, input: &str) -> String {
-    let mut components: Vec<String> = Vec::new();
-    let source = if input.starts_with('/') { input } else { cwd };
-    for component in source
-        .split('/')
-        .chain(if input.starts_with('/') { "" } else { input }.split('/'))
-    {
-        match component {
-            "" | "." => {}
-            ".." => {
-                components.pop();
-            }
-            name => components.push(name.into()),
-        }
-    }
-    let mut path = String::from("/");
-    for (index, component) in components.iter().enumerate() {
-        if index != 0 {
-            path.push('/');
-        }
-        path.push_str(component);
-    }
-    path
-}
+pub use libwrit::path::resolve;
 
 // ---------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------
 
 /// The entries of a directory as (name, is directory, size), from one FS_LIST.
-fn entries(files: &Channel, path: &str) -> Result<Vec<(String, bool, u64)>, Error> {
+pub(crate) fn entries(files: &Channel, path: &str) -> Result<Vec<(String, bool, u64)>, Error> {
     let reply = call(files, Message::new(proto::FS_LIST).with_payload(path.as_bytes()))?;
     Ok(reply
         .payload
